@@ -20,7 +20,12 @@ import {
   TripRoom,
   TripState
 } from '../types/tripmate';
-import { computeFinancialSummary } from '../lib/finance';
+import {
+  computeExpenseJourneyDetail,
+  computeFinancialSummary,
+  sortExpensesChronologically,
+  upsertSingleMemberContribution
+} from '../lib/finance';
 import { createId, generateInviteCode, getTourDateISO } from '../lib/format';
 import { createInitialTripState, DEFAULT_TRIP_ID } from '../data/seedData';
 import { getFirebaseServices, isFirebaseConfigured, signOutFirebase } from '../services/firebase';
@@ -52,6 +57,15 @@ export interface ToastItem {
 interface TripContextValue {
   state: TripState;
   summary: FinancialSummary;
+  journeyExpenses: Expense[];
+  selectedExpenseId: string | null;
+  openExpenseDetail: (expenseId: string) => void;
+  submitMemberContribution: (
+    expenseId: string,
+    targetMemberId: MemberId,
+    amountPoisha: number,
+    options?: { allowAdminOverride?: boolean }
+  ) => Promise<void>;
   activeMemberId: MemberId;
   activeMember: Member;
   setActiveMemberId: (id: MemberId) => void;
@@ -110,6 +124,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   const [activeMemberId, setActiveMemberIdState] = useState<MemberId>('abid');
   const [activePage, setActivePage] = useState<PageId>('splash');
   const [selectedMemberView, setSelectedMemberView] = useState<MemberId>('abid');
+  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>('plan-d1-hanif');
   const [hasEnteredApp, setHasEnteredApp] = useState(false);
 
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
@@ -849,6 +864,69 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     [state.expenses, state.settlements]
   );
 
+  const journeyExpenses = useMemo(
+    () => sortExpensesChronologically(state.expenses.filter((e) => e.isShared)),
+    [state.expenses]
+  );
+
+  const openExpenseDetail = useCallback((expenseId: string) => {
+    setSelectedExpenseId(expenseId);
+    setActivePage('expense-detail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  /**
+   * Independent per-member contribution save for the Step-by-Step Guided Journey.
+   * STRICT:
+   * - Normal members can ONLY submit/edit their own contribution (prevents accidental cross-submission).
+   * - Only organizer (Abid) with explicit allowAdminOverride can fix another member's entry.
+   * - Missing entries remain 'waiting'; explicit ৳0 is saved as 'submitted' (0 poisha).
+   * - Expense becomes 'confirmed' ONLY when all 4 submitted AND sum === groupTotalPoisha.
+   */
+  const submitMemberContribution = useCallback(
+    async (
+      expenseId: string,
+      targetMemberId: MemberId,
+      amountPoisha: number,
+      options?: { allowAdminOverride?: boolean }
+    ) => {
+      const targetExp = state.expenses.find((e) => e.id === expenseId);
+      if (!targetExp) throw new Error('Expense not found.');
+
+      const isSelf = targetMemberId === activeMemberId;
+      const isOrganizer = activeMemberId === 'abid';
+      if (!isSelf && !(isOrganizer && options?.allowAdminOverride)) {
+        throw new Error('You can only submit or edit your own contribution.');
+      }
+
+      const now = new Date().toISOString();
+      const nextContributions = upsertSingleMemberContribution(targetExp, targetMemberId, amountPoisha, now);
+      const preview = computeExpenseJourneyDetail({ ...targetExp, contributions: nextContributions });
+
+      const nextStatus: Expense['status'] = preview.isFinalized ? 'confirmed' : 'planned';
+      const updatedExpense: Expense = {
+        ...targetExp,
+        operationId: createId('op-contrib'),
+        contributions: nextContributions,
+        status: nextStatus,
+        updatedBy: activeMemberId,
+        updatedAt: now
+      };
+
+      const targetName = state.members.find((m) => m.id === targetMemberId)?.name ?? targetMemberId;
+      const bdtText = `৳${(Math.max(0, Math.round(amountPoisha)) / 100).toLocaleString('en-IN')}`;
+      const wasUpdate = targetExp.contributions.some(
+        (c) => c.memberId === targetMemberId && c.paymentStatus === 'paid'
+      );
+
+      await upsertExpense(
+        updatedExpense,
+        `${targetName} ${wasUpdate ? 'updated' : 'submitted'} ${bdtText} for ${targetExp.title} (${preview.submittedCount}/4 submitted${preview.isFinalized ? ', VERIFIED ✓' : ''})`
+      );
+    },
+    [activeMemberId, state.expenses, state.members, upsertExpense]
+  );
+
   const activeMember = useMemo(
     () => state.members.find((m) => m.id === activeMemberId) ?? state.members[0],
     [activeMemberId, state.members]
@@ -867,6 +945,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   const value: TripContextValue = {
     state,
     summary,
+    journeyExpenses,
+    selectedExpenseId,
+    openExpenseDetail,
+    submitMemberContribution,
     activeMemberId,
     activeMember,
     setActiveMemberId,

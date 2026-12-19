@@ -7,7 +7,7 @@ export function ToastContainer() {
   const { toasts, dismissToast } = useTrip();
 
   return (
-    <div className="pointer-events-none fixed bottom-24 right-4 z-[90] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 lg:bottom-6 lg:right-6">
+    <div className="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[90] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 lg:left-auto lg:translate-x-0 lg:right-6 lg:top-auto lg:bottom-6">
       <AnimatePresence>
         {toasts.map((toast) => {
           const icon =

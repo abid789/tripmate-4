@@ -2,12 +2,33 @@ import {
   Contribution,
   Expense,
   ExpenseCategory,
+  ExpenseJourneyDetail,
+  ExpenseJourneyStatus,
   FinancialSummary,
   MemberBalance,
+  MemberContributionStatus,
+  MemberExpenseEntry,
   MemberId,
   SettlementRecord,
   SuggestedTransfer
 } from '../types/tripmate';
+
+/** Canonical exact 13-step chronological tour expense journey order. */
+export const JOURNEY_EXPENSE_IDS: readonly string[] = [
+  'plan-d1-hanif',
+  'plan-d2-resort',
+  'plan-d2-food',
+  'plan-d3-transport',
+  'plan-d3-package',
+  'plan-d4-auto',
+  'plan-d4-hotel',
+  'plan-d4-lunch',
+  'plan-d4-dinner',
+  'plan-d5-lunch',
+  'plan-d5-auto',
+  'plan-d5-dinner',
+  'plan-d5-sleeper'
+] as const;
 
 /** Canonical deterministic member order for equal splits & remainder allocation. */
 export const CANONICAL_MEMBER_IDS: readonly MemberId[] = [
@@ -313,4 +334,182 @@ export function validateContributions(
     isOver: diffPoisha > 0,
     isUnder: diffPoisha < 0
   };
+}
+
+/** Sort expenses in the exact 1..13 guided journey order (extra custom expenses appended by day). */
+export function sortExpensesChronologically(expenses: Expense[]): Expense[] {
+  return [...expenses].sort((a, b) => {
+    const idxA = JOURNEY_EXPENSE_IDS.indexOf(a.id);
+    const idxB = JOURNEY_EXPENSE_IDS.indexOf(b.id);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return a.dayNumber - b.dayNumber || a.createdAt.localeCompare(b.createdAt);
+  });
+}
+
+/**
+ * Retrieve a single member's submission record on an expense.
+ * STRICT: distinguishes missing response ('waiting', null) vs explicit ৳0 ('submitted', 0).
+ */
+export function getMemberContributionEntry(
+  expense: Expense,
+  memberId: MemberId
+): { status: Exclude<MemberContributionStatus, 'verified'>; amountPoisha: number | null; recordedAt: string | null } {
+  // Keep latest entry per member to prevent double-counting if duplicate rows ever exist
+  const matches = expense.contributions.filter(
+    (c) => c.memberId === memberId && c.paymentStatus === 'paid'
+  );
+  if (matches.length === 0) {
+    return { status: 'waiting', amountPoisha: null, recordedAt: null };
+  }
+  const latest = matches.reduce((best, cur) =>
+    (cur.recordedAt || '').localeCompare(best.recordedAt || '') >= 0 ? cur : best
+  );
+  const isUpdated = latest.id.startsWith('upd-');
+  return {
+    status: isUpdated ? 'updated' : 'submitted',
+    amountPoisha: Math.max(0, Math.round(latest.amountPoisha)),
+    recordedAt: latest.recordedAt || null
+  };
+}
+
+/**
+ * Replace ONLY the target member's contribution in an expense (duplicate-proof).
+ * Preserves the exact 5-key Firestore schema: id, memberId, amountPoisha, paymentStatus, recordedAt.
+ * If the member previously submitted, marks id prefix with `upd-` so the UI shows "Updated".
+ */
+export function upsertSingleMemberContribution(
+  expense: Expense,
+  memberId: MemberId,
+  amountPoisha: number,
+  nowIso: string = new Date().toISOString()
+): Contribution[] {
+  const hadPrevious = expense.contributions.some(
+    (c) => c.memberId === memberId && c.paymentStatus === 'paid'
+  );
+  const others = expense.contributions.filter((c) => c.memberId !== memberId);
+  const updated: Contribution = {
+    id: `${hadPrevious ? 'upd' : 'sub'}-${memberId}`,
+    memberId,
+    amountPoisha: Math.max(0, Math.round(amountPoisha)),
+    paymentStatus: 'paid',
+    recordedAt: nowIso
+  };
+  return [...others, updated].sort(
+    (a, b) => CANONICAL_MEMBER_IDS.indexOf(a.memberId) - CANONICAL_MEMBER_IDS.indexOf(b.memberId)
+  );
+}
+
+/**
+ * Per-expense automatic calculation & settlement engine.
+ * STRICT RULES:
+ * 1. Missing responses are NEVER treated as ৳0.
+ * 2. Settlement is ONLY finalized when ALL 4 members have submitted AND sum === groupTotalPoisha.
+ * 3. Overpaid or underpaid totals surface "needs attention" warnings with zero invalid transfers.
+ */
+export function computeExpenseJourneyDetail(
+  expense: Expense,
+  orderNumber: number = 1,
+  memberIds: readonly MemberId[] = CANONICAL_MEMBER_IDS
+): ExpenseJourneyDetail {
+  const groupTotalPoisha = Math.max(0, Math.round(expense.groupTotalPoisha));
+  const { shares, adjustments } = splitEquallyPoisha(groupTotalPoisha, memberIds);
+
+  let submittedCount = 0;
+  let submittedSumPoisha = 0;
+
+  const rawEntries = memberIds.map((memberId) => {
+    const info = getMemberContributionEntry(expense, memberId);
+    if (info.status !== 'waiting' && info.amountPoisha !== null) {
+      submittedCount++;
+      submittedSumPoisha += info.amountPoisha;
+    }
+    return { memberId, ...info };
+  });
+
+  const remainingPoisha = groupTotalPoisha - submittedSumPoisha;
+  const isAllSubmitted = submittedCount === memberIds.length;
+  const isExactMatch = submittedSumPoisha === groupTotalPoisha;
+  const isOverpaid = submittedSumPoisha > groupTotalPoisha;
+  const isUnderpaid = submittedSumPoisha < groupTotalPoisha;
+  const isFinalized = isAllSubmitted && isExactMatch;
+
+  let overallStatus: ExpenseJourneyStatus;
+  if (isFinalized) {
+    overallStatus = 'verified';
+  } else if (isOverpaid) {
+    overallStatus = 'needs_attention_overpaid';
+  } else if (isAllSubmitted && isUnderpaid) {
+    overallStatus = 'needs_attention_underpaid';
+  } else if (submittedCount > 0) {
+    overallStatus = 'in_progress';
+  } else {
+    overallStatus = 'waiting';
+  }
+
+  const memberEntries: MemberExpenseEntry[] = rawEntries.map((entry) => ({
+    memberId: entry.memberId,
+    status: isFinalized ? 'verified' : entry.status,
+    amountPoisha: entry.amountPoisha,
+    equalSharePoisha: shares[entry.memberId],
+    roundingAdjustmentPoisha: adjustments[entry.memberId],
+    balancePoisha:
+      isFinalized && entry.amountPoisha !== null
+        ? entry.amountPoisha - shares[entry.memberId]
+        : null,
+    recordedAt: entry.recordedAt
+  }));
+
+  const suggestedTransfers = isFinalized
+    ? calculateMinTransfers(
+        memberEntries.map((e) => ({
+          memberId: e.memberId,
+          netBalancePoisha: e.balancePoisha ?? 0
+        }))
+      )
+    : [];
+
+  return {
+    expenseId: expense.id,
+    orderNumber,
+    groupTotalPoisha,
+    equalSharePoisha: shares[memberIds[0]] ?? 0,
+    submittedCount,
+    submittedSumPoisha,
+    remainingPoisha,
+    isAllSubmitted,
+    isExactMatch,
+    isOverpaid,
+    isUnderpaid,
+    isFinalized,
+    overallStatus,
+    memberEntries,
+    suggestedTransfers
+  };
+}
+
+/** Group completion progress summary across all shared journey expenses (e.g. Abid: 13/13). */
+export function computeMemberSubmissionProgress(
+  expenses: Expense[],
+  memberIds: readonly MemberId[] = CANONICAL_MEMBER_IDS
+): Record<MemberId, { submitted: number; total: number; pendingIds: string[] }> {
+  const shared = sortExpensesChronologically(expenses.filter((e) => e.isShared));
+  const result = {} as Record<MemberId, { submitted: number; total: number; pendingIds: string[] }>;
+
+  for (const id of memberIds) {
+    const pendingIds: string[] = [];
+    let submitted = 0;
+    for (const exp of shared) {
+      const entry = getMemberContributionEntry(exp, id);
+      if (entry.status !== 'waiting') {
+        submitted++;
+      } else {
+        pendingIds.push(exp.id);
+      }
+    }
+    result[id] = { submitted, total: shared.length, pendingIds };
+  }
+
+  return result;
 }

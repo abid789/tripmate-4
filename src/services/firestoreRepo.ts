@@ -110,6 +110,7 @@ export async function joinCloudTripByInviteCode(
   const batch = writeBatch(db);
   batch.set(receiptRef, {
     uid: userUid,
+    tripId,
     inviteCode: normalized,
     joinedAt: now
   });

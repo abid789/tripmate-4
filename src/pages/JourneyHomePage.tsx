@@ -1,0 +1,326 @@
+import React, { useMemo } from 'react';
+import { motion } from 'framer-motion';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Info,
+  Plus,
+  Users
+} from 'lucide-react';
+import { useTrip } from '../store/TripContext';
+import {
+  computeExpenseJourneyDetail,
+  computeMemberSubmissionProgress
+} from '../lib/finance';
+import { formatBDT, MONTH_NAMES, ordinalDay } from '../lib/format';
+import { TravelIconBadge } from '../components/TravelIconBadge';
+import { InstallAppBanner } from '../components/InstallAppBanner';
+import { Badge } from '../components/ui/Badge';
+import { Avatar } from '../components/ui/Avatar';
+
+export function JourneyHomePage() {
+  const {
+    state,
+    summary,
+    journeyExpenses,
+    activeMember,
+    activeMemberId,
+    openExpenseDetail,
+    openAddExpenseModal,
+    setActivePage,
+    getMember
+  } = useTrip();
+
+  const monthLabel = MONTH_NAMES[(state.trip.tourMonth - 1 + 12) % 12];
+
+  const details = useMemo(
+    () => journeyExpenses.map((exp, idx) => ({ exp, detail: computeExpenseJourneyDetail(exp, idx + 1) })),
+    [journeyExpenses]
+  );
+
+  const memberProgress = useMemo(
+    () => computeMemberSubmissionProgress(journeyExpenses),
+    [journeyExpenses]
+  );
+
+  const myProgress = memberProgress[activeMemberId] ?? { submitted: 0, total: journeyExpenses.length, pendingIds: [] };
+  const myPct = myProgress.total > 0 ? Math.round((myProgress.submitted / myProgress.total) * 100) : 0;
+
+  const nextIncomplete = details.find(
+    ({ detail }) => detail.memberEntries.find((m) => m.memberId === activeMemberId)?.status === 'waiting'
+  ) ?? details.find(({ detail }) => !detail.isFinalized) ?? details[0];
+
+  const verifiedCount = details.filter(({ detail }) => detail.isFinalized).length;
+
+  return (
+    <div className="space-y-5 max-w-4xl mx-auto">
+      <InstallAppBanner compact />
+
+      {/* Personalized Welcome Hero */}
+      <section className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-400/20 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <Avatar member={activeMember} size="lg" showOnline />
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                Welcome, <span className="text-gradient">{activeMember.name}</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
+                Let’s complete your trip expenses step by step · চলো ধাপে ধাপে হিসাব শেষ করি।
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Badge tone="cyan">
+              21st–25th {monthLabel} {state.trip.tourYear}
+            </Badge>
+            <button
+              onClick={() => setActivePage('progress')}
+              className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+            >
+              <Users className="h-3 w-3 text-violet-300" />
+              Group ({verifiedCount}/{journeyExpenses.length})
+            </button>
+          </div>
+        </div>
+
+        {/* Personal Completion Bar */}
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-slate-300 font-medium">
+              Your entry progress:{' '}
+              <strong className="text-white tabular-nums-bdt">
+                {myProgress.submitted}/{myProgress.total} submitted
+              </strong>
+            </span>
+            <span className="font-mono font-bold text-cyan-300">{myPct}%</span>
+          </div>
+          <div className="h-3 rounded-full bg-white/[0.08] overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${myPct}%` }}
+              transition={{ duration: 0.5, ease: 'easeOut' }}
+              className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500"
+            />
+          </div>
+        </div>
+
+        {/* Next Expense Primary CTA */}
+        {nextIncomplete && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-cyan-500/15 to-violet-500/15 border border-cyan-400/30 p-3.5">
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-wider font-bold text-cyan-300">
+                {myProgress.submitted === myProgress.total
+                  ? 'All Your Entries Done!'
+                  : `Up Next · Expense ${nextIncomplete.detail.orderNumber} of ${journeyExpenses.length}`}
+              </p>
+              <p className="text-sm font-bold text-white truncate mt-0.5">
+                {nextIncomplete.exp.title}
+              </p>
+              <p className="text-[11px] text-slate-300">
+                Group total {formatBDT(nextIncomplete.detail.groupTotalPoisha)} · Share{' '}
+                <span className="text-cyan-200 font-semibold">
+                  {formatBDT(nextIncomplete.detail.equalSharePoisha)}
+                </span>{' '}
+                each
+              </p>
+            </div>
+            <button
+              onClick={() => openExpenseDetail(nextIncomplete.exp.id)}
+              className="gradient-accent-btn shrink-0 inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white cursor-pointer active:scale-[0.98] transition"
+            >
+              {myProgress.submitted === myProgress.total ? 'Review Expense' : 'Continue Step'}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Quick Trip Totals Strip */}
+        <div className="grid grid-cols-3 gap-2.5 pt-1">
+          <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 text-center">
+            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Planned Total</p>
+            <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-white mt-0.5">
+              {formatBDT(summary.totalPlannedPoisha)}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 text-center">
+            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Per Person</p>
+            <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-cyan-300 mt-0.5">
+              {formatBDT(summary.plannedPerPersonPoisha)}
+            </p>
+          </div>
+          <button
+            onClick={() => setActivePage('settlement')}
+            className="rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] p-3 text-center cursor-pointer transition"
+          >
+            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Verified</p>
+            <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-emerald-300 mt-0.5">
+              {verifiedCount}/{journeyExpenses.length}
+            </p>
+          </button>
+        </div>
+      </section>
+
+      {/* Section Title */}
+      <div className="flex items-center justify-between gap-2 px-1">
+        <div>
+          <h3 className="font-display text-lg font-bold text-white">
+            Guided Expense Journey ({journeyExpenses.length})
+          </h3>
+          <p className="text-xs text-slate-400">
+            Tap any expense card to enter what <strong className="text-white">YOU</strong> paid.
+          </p>
+        </div>
+        <button
+          onClick={() => openAddExpenseModal({ status: 'planned' })}
+          className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
+        >
+          <Plus className="h-3.5 w-3.5 text-cyan-300" />
+          Extra Item
+        </button>
+      </div>
+
+      {/* Chronological 13-Step Expense Cards */}
+      <div className="space-y-3">
+        {details.map(({ exp, detail }, idx) => {
+          const myEntry = detail.memberEntries.find((m) => m.memberId === activeMemberId)!;
+          const isAttention =
+            detail.overallStatus === 'needs_attention_overpaid' ||
+            detail.overallStatus === 'needs_attention_underpaid';
+          const isVerified = detail.overallStatus === 'verified';
+
+          const myBadge =
+            myEntry.status === 'waiting'
+              ? { tone: 'amber' as const, label: 'Waiting for your input' }
+              : myEntry.status === 'verified'
+              ? { tone: 'emerald' as const, label: `Verified ${formatBDT(myEntry.amountPoisha ?? 0)}` }
+              : myEntry.status === 'updated'
+              ? { tone: 'blue' as const, label: `Updated ${formatBDT(myEntry.amountPoisha ?? 0)}` }
+              : { tone: 'cyan' as const, label: `Submitted ${formatBDT(myEntry.amountPoisha ?? 0)}` };
+
+          return (
+            <motion.button
+              key={exp.id}
+              type="button"
+              onClick={() => openExpenseDetail(exp.id)}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: Math.min(idx * 0.03, 0.25) }}
+              className={`w-full text-left glass-card glass-card-hover rounded-3xl p-4 sm:p-5 border transition cursor-pointer active:scale-[0.99] ${
+                isVerified
+                  ? 'border-emerald-400/35'
+                  : isAttention
+                  ? 'border-rose-400/40'
+                  : myEntry.status === 'waiting'
+                  ? 'border-cyan-400/20'
+                  : 'border-white/12'
+              }`}
+            >
+              <div className="flex items-start gap-3.5 sm:gap-4">
+                <div className="flex flex-col items-center gap-1.5 shrink-0">
+                  <TravelIconBadge expense={exp} size="md" />
+                  <span className="font-mono text-[10px] font-bold text-slate-400">
+                    #{String(detail.orderNumber).padStart(2, '0')}
+                  </span>
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[11px] font-semibold text-cyan-300">
+                          Day {exp.dayNumber} · {ordinalDay(20 + exp.dayNumber)}
+                        </span>
+                        {isVerified && (
+                          <Badge tone="emerald">
+                            <CheckCircle2 className="h-3 w-3" /> Complete
+                          </Badge>
+                        )}
+                        {isAttention && (
+                          <Badge tone="rose">
+                            <AlertTriangle className="h-3 w-3" /> Needs attention
+                          </Badge>
+                        )}
+                        {!isVerified && !isAttention && (
+                          <Badge tone="slate">
+                            <Clock className="h-3 w-3" /> {detail.submittedCount}/4 submitted
+                          </Badge>
+                        )}
+                      </div>
+                      <h4 className="mt-1 font-display text-base sm:text-lg font-bold text-white leading-snug">
+                        {exp.title}
+                      </h4>
+                    </div>
+
+                    <ChevronRight className="h-5 w-5 text-slate-500 shrink-0 mt-1" />
+                  </div>
+
+                  {/* Cost & Share row */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-slate-500">Group Total</p>
+                        <p className="tabular-nums-bdt text-base sm:text-lg font-extrabold text-white leading-none">
+                          {formatBDT(detail.groupTotalPoisha)}
+                        </p>
+                      </div>
+                      <div className="h-6 w-px bg-white/10" />
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-slate-500">Equal Share</p>
+                        <p className="tabular-nums-bdt text-sm sm:text-base font-bold text-cyan-300 leading-none">
+                          {formatBDT(detail.equalSharePoisha)}/জন
+                        </p>
+                      </div>
+                    </div>
+
+                    <Badge tone={myBadge.tone}>{myBadge.label}</Badge>
+                  </div>
+
+                  {/* 4-member mini live indicator strip */}
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {detail.memberEntries.map((entry) => {
+                        const m = getMember(entry.memberId);
+                        const submitted = entry.status !== 'waiting';
+                        return (
+                          <span
+                            key={entry.memberId}
+                            className={`inline-flex items-center gap-1 rounded-full pl-0.5 pr-2 py-0.5 text-[10px] font-medium border ${
+                              submitted
+                                ? 'bg-emerald-500/12 border-emerald-400/25 text-emerald-200'
+                                : 'bg-white/[0.03] border-white/10 text-slate-400'
+                            }`}
+                            title={
+                              submitted
+                                ? `${m.name}: ${formatBDT(entry.amountPoisha ?? 0)}`
+                                : `${m.name}: Waiting for input`
+                            }
+                          >
+                            <Avatar member={m} size="xs" />
+                            <span>{m.name}</span>
+                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {exp.includedNote && (
+                    <p className="text-[11px] text-cyan-200/85 flex items-start gap-1.5 pt-0.5">
+                      <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-cyan-300" />
+                      <span>{exp.includedNote}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

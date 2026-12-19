@@ -37,12 +37,13 @@ interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'home', label: 'Home Dashboard', shortLabel: 'Home', icon: Home, group: 'primary' },
+  { id: 'home', label: 'Expense Journey', shortLabel: 'Journey', icon: Compass, group: 'primary' },
+  { id: 'progress', label: 'Group Progress', shortLabel: 'Progress', icon: Users, group: 'primary' },
+  { id: 'settlement', label: 'Settlement', shortLabel: 'Settle', icon: ArrowLeftRight, group: 'primary' },
   { id: 'map', label: 'Interactive Map', shortLabel: 'Map', icon: MapPin, group: 'primary' },
-  { id: 'itinerary', label: 'Itinerary', shortLabel: 'Itinerary', icon: CalendarDays, group: 'primary' },
-  { id: 'expenses', label: 'Expenses', shortLabel: 'Expenses', icon: Receipt, group: 'primary' },
-  { id: 'members', label: 'Members', shortLabel: 'Members', icon: Users, group: 'finance' },
-  { id: 'settlement', label: 'Settlement', shortLabel: 'Settle', icon: ArrowLeftRight, group: 'finance' },
+  { id: 'itinerary', label: 'Itinerary', shortLabel: 'Itinerary', icon: CalendarDays, group: 'plan' },
+  { id: 'expenses', label: 'Full Expense Ledger', shortLabel: 'Ledger', icon: Receipt, group: 'finance' },
+  { id: 'members', label: 'Member Profiles', shortLabel: 'Members', icon: Home, group: 'finance' },
   { id: 'budget', label: 'Budget', shortLabel: 'Budget', icon: PieChart, group: 'finance' },
   { id: 'activity', label: 'Activity Feed', shortLabel: 'Activity', icon: Activity, group: 'plan' },
   { id: 'notes', label: 'Shared Notes', shortLabel: 'Notes', icon: StickyNote, group: 'plan' },
@@ -52,7 +53,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, group: 'room' }
 ];
 
-const MOBILE_PRIMARY: PageId[] = ['home', 'map', 'itinerary', 'expenses'];
+const MOBILE_PRIMARY: PageId[] = ['home', 'progress', 'settlement', 'map'];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
@@ -80,7 +81,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const pageTitle = NAV_ITEMS.find((i) => i.id === activePage)?.label ?? 'TRIPMATE 4';
+  const pageTitle =
+    activePage === 'expense-detail'
+      ? 'Expense Entry'
+      : NAV_ITEMS.find((i) => i.id === activePage)?.label ?? 'TRIPMATE 4';
 
   return (
     <div className="min-h-screen app-ambient-bg text-slate-100 flex">
@@ -296,23 +300,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               </button>
 
-              {/* Quick member avatar button on mobile */}
+              {/* Persistent active member badge (always visible so no accidental wrong-profile submit!) */}
               <button
                 onClick={() => setMoreOpen(true)}
-                className="lg:hidden rounded-full cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] pl-1 pr-2.5 py-1 transition cursor-pointer lg:hidden"
                 aria-label="Switch traveler or open menu"
               >
-                <Avatar member={activeMember} size="sm" showOnline />
+                <Avatar member={activeMember} size="xs" showOnline />
+                <span className="text-xs font-bold text-white">{activeMember.name}</span>
               </button>
 
-              {/* Desktop quick add */}
-              <button
-                onClick={() => openAddExpenseModal()}
-                className="hidden sm:inline-flex lg:hidden gradient-accent-btn items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </button>
+              <div className="hidden lg:inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-500/10 pl-1.5 pr-3 py-1">
+                <Avatar member={activeMember} size="xs" showOnline />
+                <span className="text-xs font-bold text-cyan-100">{activeMember.name}</span>
+              </div>
             </div>
           </div>
         </header>
@@ -333,14 +334,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Floating Action Button */}
-      <button
-        onClick={() => openAddExpenseModal()}
-        className="lg:hidden fixed right-4 bottom-22 z-40 gradient-accent-btn h-13 w-13 rounded-full flex items-center justify-center text-white shadow-2xl shadow-cyan-500/35 active:scale-95 transition cursor-pointer"
-        aria-label="Add expense"
-      >
-        <Plus className="h-6 w-6" />
-      </button>
+      {/* Mobile Floating Action Button (only on Full Ledger / Map / Itinerary where quick add is handy) */}
+      {(activePage === 'expenses' || activePage === 'itinerary') && (
+        <button
+          onClick={() => openAddExpenseModal()}
+          className="lg:hidden fixed right-4 bottom-22 z-40 gradient-accent-btn h-13 w-13 rounded-full flex items-center justify-center text-white shadow-2xl shadow-cyan-500/35 active:scale-95 transition cursor-pointer"
+          aria-label="Add expense"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
 
       {/* Mobile Bottom Navigation */}
       <nav className="lg:hidden fixed inset-x-0 bottom-0 z-40 glass-nav border-t safe-pb">
@@ -405,14 +408,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <button
                   onClick={() => setMoreOpen(false)}
-                  className="rounded-xl p-2 bg-white/5 text-slate-300"
+                  aria-label="Close menu"
+                  className="rounded-xl p-2 bg-white/5 text-slate-300 hover:bg-white/10 cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
               {/* Switch active traveler */}
-              <div className="mb-5">
+              <div className="mb-4">
                 <p className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-2">
                   Active Member Profile
                 </p>
@@ -422,8 +426,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       key={m.id}
                       onClick={() => {
                         setActiveMemberId(m.id);
+                        setMoreOpen(false);
                       }}
-                      className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition cursor-pointer ${
+                      className={`flex flex-col items-center gap-1 rounded-2xl border p-2 transition cursor-pointer ${
                         m.id === activeMemberId
                           ? 'border-cyan-400/50 bg-cyan-500/15'
                           : 'border-white/10 bg-white/[0.03]'
@@ -436,7 +441,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-3 gap-2 pb-2">
                 {NAV_ITEMS.filter((i) => !MOBILE_PRIMARY.includes(i.id)).map((item) => {
                   const Icon = item.icon;
                   const active = activePage === item.id;

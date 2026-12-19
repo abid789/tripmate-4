@@ -9,15 +9,33 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
-import { bdtToPoisha, computeFinancialSummary } from '../lib/finance';
+import { bdtToPoisha, computeExpenseJourneyDetail, computeFinancialSummary } from '../lib/finance';
 import { createId, formatBDT, formatRelativeTime } from '../lib/format';
 import type { Expense, SettlementRecord, SuggestedTransfer } from '../types/tripmate';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 
 export function SettlementPage() {
-  const { state, summary, activeMemberId, upsertSettlement, getMember, getMemberName } = useTrip();
+  const {
+    state,
+    summary,
+    journeyExpenses,
+    activeMemberId,
+    upsertSettlement,
+    openExpenseDetail,
+    getMember,
+    getMemberName
+  } = useTrip();
   const [showVerifier, setShowVerifier] = useState(false);
+
+  // Per-expense verified settlements (Level A vs Level B separation)
+  const verifiedExpenseSettlements = useMemo(
+    () =>
+      journeyExpenses
+        .map((exp, idx) => ({ exp, detail: computeExpenseJourneyDetail(exp, idx + 1) }))
+        .filter(({ detail }) => detail.isFinalized),
+    [journeyExpenses]
+  );
 
   // Built-in required ৳2,000 verification fixture (purely read-only simulation, never mutates real data)
   const verifierResult = useMemo(() => {
@@ -343,6 +361,59 @@ export function SettlementPage() {
             ))
           )}
         </div>
+      </div>
+
+      {/* Per-Expense Individual Settlement Breakdown */}
+      <div className="glass-card rounded-3xl p-5 space-y-3">
+        <div>
+          <h3 className="font-display text-base font-bold text-white">
+            Individual Expense Settlements ({verifiedExpenseSettlements.length}/{journeyExpenses.length} Verified)
+          </h3>
+          <p className="text-xs text-slate-400">
+            Breakdown per completed expense — never double-counted into the complete trip settlement above.
+          </p>
+        </div>
+        {verifiedExpenseSettlements.length === 0 ? (
+          <p className="text-xs text-slate-400 py-3">
+            No individual expense has all 4 verified contributions yet. Complete steps in the Guided Journey to unlock!
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {verifiedExpenseSettlements.map(({ exp, detail }) => (
+              <div
+                key={exp.id}
+                className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    onClick={() => openExpenseDetail(exp.id)}
+                    className="text-left text-xs sm:text-sm font-bold text-white hover:text-cyan-300 cursor-pointer"
+                  >
+                    #{detail.orderNumber} · {exp.title}
+                  </button>
+                  <Badge tone="emerald">{formatBDT(detail.groupTotalPoisha)}</Badge>
+                </div>
+                {detail.suggestedTransfers.length === 0 ? (
+                  <p className="text-[11px] text-emerald-300">Everyone paid exact share — ৳0 transfer.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {detail.suggestedTransfers.map((t) => (
+                      <span
+                        key={t.id}
+                        className="inline-flex items-center gap-1 rounded-lg bg-white/[0.05] border border-white/10 px-2.5 py-1 text-[11px] text-slate-200"
+                      >
+                        <strong className="text-rose-300">{getMemberName(t.payerId)}</strong>
+                        <ArrowRight className="h-3 w-3 text-cyan-400" />
+                        <strong className="text-emerald-300">{getMemberName(t.receiverId)}</strong>
+                        <span className="tabular-nums-bdt font-bold text-white ml-1">{formatBDT(t.amountPoisha)}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Audit Log */}

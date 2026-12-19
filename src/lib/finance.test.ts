@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   bdtToPoisha,
   calculateMinTransfers,
+  computeExpenseJourneyDetail,
   computeFinancialSummary,
   computeGroupTotalPoisha,
+  computeMemberSubmissionProgress,
+  JOURNEY_EXPENSE_IDS,
+  sortExpensesChronologically,
   splitEquallyPoisha,
+  upsertSingleMemberContribution,
   validateContributions
 } from './finance';
 import { INITIAL_PLANNED_EXPENSES } from '../data/seedData';
@@ -195,5 +200,115 @@ describe('TRIPMATE 4 Financial Engine', () => {
     expect(transfers.length).toBeLessThanOrEqual(3);
     const totalMoved = transfers.reduce((s, t) => s + t.amountPoisha, 0);
     expect(totalMoved).toBe(bdtToPoisha(1000));
+  });
+
+  // --- New Guided Journey Step-by-Step Tests ---
+  it('orders the 13 seeded tour expenses in the exact chronological journey sequence', () => {
+    const shuffled = [...INITIAL_PLANNED_EXPENSES].reverse();
+    const sorted = sortExpensesChronologically(shuffled);
+    expect(sorted.map((e) => e.id)).toEqual([...JOURNEY_EXPENSE_IDS]);
+  });
+
+  it('passes the ৳4,600 Dhaka to Merinja Bus per-expense settlement test', () => {
+    const bus = makeExpense({
+      id: 'plan-d1-hanif',
+      title: 'Dhaka to Merinja Hanif Bus',
+      groupTotalPoisha: bdtToPoisha(4600),
+      inputAmountPoisha: bdtToPoisha(1150),
+      amountBasis: 'per_person',
+      contributions: [
+        { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(1500), paymentStatus: 'paid', recordedAt: '2026-12-21T01:00:00Z' },
+        { id: 'sub-fardin', memberId: 'fardin', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: '2026-12-21T01:01:00Z' },
+        { id: 'sub-neha', memberId: 'neha', amountPoisha: bdtToPoisha(1100), paymentStatus: 'paid', recordedAt: '2026-12-21T01:02:00Z' },
+        { id: 'sub-mimma', memberId: 'mimma', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: '2026-12-21T01:03:00Z' }
+      ]
+    });
+    const detail = computeExpenseJourneyDetail(bus, 1);
+    expect(detail.isFinalized).toBe(true);
+    expect(detail.overallStatus).toBe('verified');
+    expect(detail.equalSharePoisha).toBe(bdtToPoisha(1150));
+
+    const byId = Object.fromEntries(detail.memberEntries.map((m) => [m.memberId, m]));
+    expect(byId.abid.balancePoisha).toBe(bdtToPoisha(350));
+    expect(byId.fardin.balancePoisha).toBe(bdtToPoisha(-150));
+    expect(byId.neha.balancePoisha).toBe(bdtToPoisha(-50));
+    expect(byId.mimma.balancePoisha).toBe(bdtToPoisha(-150));
+
+    expect(detail.suggestedTransfers).toEqual([
+      { id: 'fardin->abid-15000', payerId: 'fardin', receiverId: 'abid', amountPoisha: bdtToPoisha(150) },
+      { id: 'mimma->abid-15000', payerId: 'mimma', receiverId: 'abid', amountPoisha: bdtToPoisha(150) },
+      { id: 'neha->abid-5000', payerId: 'neha', receiverId: 'abid', amountPoisha: bdtToPoisha(50) }
+    ]);
+  });
+
+  it('distinguishes missing (waiting) vs explicit submitted ৳0 and blocks premature settlement', () => {
+    const bus = makeExpense({
+      groupTotalPoisha: bdtToPoisha(4600),
+      contributions: [
+        { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(4600), paymentStatus: 'paid', recordedAt: '2026-12-21T01:00:00Z' },
+        { id: 'sub-fardin', memberId: 'fardin', amountPoisha: 0, paymentStatus: 'paid', recordedAt: '2026-12-21T01:01:00Z' }
+      ]
+    });
+    const detail = computeExpenseJourneyDetail(bus, 1);
+    const byId = Object.fromEntries(detail.memberEntries.map((m) => [m.memberId, m]));
+
+    expect(byId.abid.status).toBe('submitted');
+    expect(byId.abid.amountPoisha).toBe(bdtToPoisha(4600));
+    expect(byId.fardin.status).toBe('submitted');
+    expect(byId.fardin.amountPoisha).toBe(0); // explicit ৳0!
+    expect(byId.neha.status).toBe('waiting');
+    expect(byId.neha.amountPoisha).toBeNull(); // NOT conflated with 0!
+    expect(byId.mimma.status).toBe('waiting');
+    expect(byId.mimma.amountPoisha).toBeNull();
+
+    expect(detail.submittedCount).toBe(2);
+    expect(detail.isFinalized).toBe(false);
+    expect(detail.suggestedTransfers).toHaveLength(0); // NO premature settlement!
+  });
+
+  it('flags underpayment and overpayment with needs_attention and zero invalid transfers', () => {
+    const under = makeExpense({
+      groupTotalPoisha: bdtToPoisha(4600),
+      contributions: [
+        { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' },
+        { id: 'sub-fardin', memberId: 'fardin', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' },
+        { id: 'sub-neha', memberId: 'neha', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' },
+        { id: 'sub-mimma', memberId: 'mimma', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' }
+      ]
+    });
+    const underDetail = computeExpenseJourneyDetail(under, 1);
+    expect(underDetail.overallStatus).toBe('needs_attention_underpaid');
+    expect(underDetail.remainingPoisha).toBe(bdtToPoisha(600));
+    expect(underDetail.suggestedTransfers).toHaveLength(0);
+
+    const over = makeExpense({
+      groupTotalPoisha: bdtToPoisha(4600),
+      contributions: [
+        { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(2000), paymentStatus: 'paid', recordedAt: 't1' },
+        { id: 'sub-fardin', memberId: 'fardin', amountPoisha: bdtToPoisha(3000), paymentStatus: 'paid', recordedAt: 't1' }
+      ]
+    });
+    const overDetail = computeExpenseJourneyDetail(over, 1);
+    expect(overDetail.overallStatus).toBe('needs_attention_overpaid');
+    expect(overDetail.remainingPoisha).toBe(bdtToPoisha(-400));
+    expect(overDetail.suggestedTransfers).toHaveLength(0);
+  });
+
+  it('prevents duplicate contributions when a member edits their submission and tracks progress accurately', () => {
+    let exp = makeExpense({ id: 'plan-d1-hanif', groupTotalPoisha: bdtToPoisha(4600), contributions: [] });
+    exp = { ...exp, contributions: upsertSingleMemberContribution(exp, 'abid', bdtToPoisha(1200), '2026-12-21T01:00:00Z') };
+    exp = { ...exp, contributions: upsertSingleMemberContribution(exp, 'abid', bdtToPoisha(1500), '2026-12-21T02:00:00Z') };
+
+    expect(exp.contributions).toHaveLength(1);
+    expect(exp.contributions[0].amountPoisha).toBe(bdtToPoisha(1500));
+    expect(exp.contributions[0].id.startsWith('upd-')).toBe(true);
+
+    const detail = computeExpenseJourneyDetail(exp, 1);
+    expect(detail.memberEntries[0].status).toBe('updated');
+
+    const progress = computeMemberSubmissionProgress([exp, INITIAL_PLANNED_EXPENSES[1]]);
+    expect(progress.abid.submitted).toBe(1);
+    expect(progress.abid.total).toBe(2);
+    expect(progress.fardin.submitted).toBe(0);
   });
 });

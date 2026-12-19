@@ -4,6 +4,8 @@ export type PageId =
   | 'splash'
   | 'join'
   | 'home'
+  | 'expense-detail'
+  | 'progress'
   | 'map'
   | 'itinerary'
   | 'expenses'
@@ -15,6 +17,43 @@ export type PageId =
   | 'checklist'
   | 'gallery'
   | 'settings';
+
+export type MemberContributionStatus = 'waiting' | 'submitted' | 'updated' | 'verified';
+
+export type ExpenseJourneyStatus =
+  | 'waiting'
+  | 'in_progress'
+  | 'needs_attention_underpaid'
+  | 'needs_attention_overpaid'
+  | 'verified';
+
+export interface MemberExpenseEntry {
+  memberId: MemberId;
+  status: MemberContributionStatus;
+  amountPoisha: number | null; // null = no response yet (NEVER conflated with ৳0!)
+  equalSharePoisha: number;
+  roundingAdjustmentPoisha: number;
+  balancePoisha: number | null; // null until finalized (all 4 submitted & sum === total)
+  recordedAt: string | null;
+}
+
+export interface ExpenseJourneyDetail {
+  expenseId: string;
+  orderNumber: number;
+  groupTotalPoisha: number;
+  equalSharePoisha: number;
+  submittedCount: number;
+  submittedSumPoisha: number;
+  remainingPoisha: number; // positive = unpaid remaining, negative = excess overpaid
+  isAllSubmitted: boolean;
+  isExactMatch: boolean;
+  isOverpaid: boolean;
+  isUnderpaid: boolean;
+  isFinalized: boolean;
+  overallStatus: ExpenseJourneyStatus;
+  memberEntries: MemberExpenseEntry[];
+  suggestedTransfers: SuggestedTransfer[]; // EMPTY unless isFinalized === true
+}
 
 export type ExpenseCategory =
   | 'Transportation'
@@ -94,7 +133,7 @@ export interface SettlementRecord {
   amountPoisha: number;
   status: SettlementStatus;
   method?: PaymentMethod;
-  note?: string;
+  note?: string; // e.g., "[expense:plan-d1-hanif]" for per-expense settlement tracking
   markedPaidBy?: MemberId;
   markedPaidAt?: string;
   confirmedBy?: MemberId;

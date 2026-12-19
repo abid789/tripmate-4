@@ -6,7 +6,9 @@ import { ExpenseModal } from './components/ExpenseModal';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { SplashPage } from './pages/SplashPage';
 import { JoinTripPage } from './pages/JoinTripPage';
-import { HomeDashboard } from './pages/HomeDashboard';
+import { JourneyHomePage } from './pages/JourneyHomePage';
+import { ExpenseDetailPage } from './pages/ExpenseDetailPage';
+import { GroupProgressPage } from './pages/GroupProgressPage';
 import { MapPage } from './pages/MapPage';
 import { ItineraryPage } from './pages/ItineraryPage';
 import { ExpensesPage } from './pages/ExpensesPage';
@@ -45,7 +47,13 @@ function AppRouter() {
       view = <JoinTripPage />;
       break;
     case 'home':
-      view = <HomeDashboard />;
+      view = <JourneyHomePage />;
+      break;
+    case 'expense-detail':
+      view = <ExpenseDetailPage />;
+      break;
+    case 'progress':
+      view = <GroupProgressPage />;
       break;
     case 'map':
       view = <MapPage />;
@@ -81,7 +89,7 @@ function AppRouter() {
       view = <SettingsPage />;
       break;
     default:
-      view = <HomeDashboard />;
+      view = <JourneyHomePage />;
       setActivePage('home');
   }
 
