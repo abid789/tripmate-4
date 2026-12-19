@@ -1,0 +1,316 @@
+import {
+  Contribution,
+  Expense,
+  ExpenseCategory,
+  FinancialSummary,
+  MemberBalance,
+  MemberId,
+  SettlementRecord,
+  SuggestedTransfer
+} from '../types/tripmate';
+
+/** Canonical deterministic member order for equal splits & remainder allocation. */
+export const CANONICAL_MEMBER_IDS: readonly MemberId[] = [
+  'abid',
+  'fardin',
+  'neha',
+  'mimma'
+] as const;
+
+export const MEMBER_COUNT = 4;
+
+export const ALL_CATEGORIES: readonly ExpenseCategory[] = [
+  'Transportation',
+  'Hotel and Resort',
+  'Food',
+  'Shopping',
+  'Activities',
+  'Tickets',
+  'Personal',
+  'Miscellaneous'
+] as const;
+
+/** Convert BDT (number or numeric string) safely into integer poisha (1 BDT = 100 poisha). */
+export function bdtToPoisha(bdt: number | string): number {
+  const num = typeof bdt === 'string' ? Number.parseFloat(bdt.replace(/,/g, '')) : bdt;
+  if (!Number.isFinite(num)) return 0;
+  return Math.round(num * 100);
+}
+
+/** Convert integer poisha back to BDT numeric value. */
+export function poishaToBdt(poisha: number): number {
+  return Math.round(poisha) / 100;
+}
+
+/** Derive group total in poisha from entered amount and amount basis. */
+export function computeGroupTotalPoisha(
+  inputAmountPoisha: number,
+  amountBasis: 'group_total' | 'per_person',
+  memberCount: number = MEMBER_COUNT
+): number {
+  const safe = Math.max(0, Math.round(inputAmountPoisha));
+  return amountBasis === 'per_person' ? safe * memberCount : safe;
+}
+
+/**
+ * Deterministic equal split across 4 members using integer poisha.
+ * Remainder (0..3 poisha) is assigned +1 poisha each to the first `remainder` members
+ * in canonical order (abid -> fardin -> neha -> mimma).
+ * Guarantee: sum(shares) === totalPoisha EXACTLY.
+ */
+export function splitEquallyPoisha(
+  totalPoisha: number,
+  memberIds: readonly MemberId[] = CANONICAL_MEMBER_IDS
+): { shares: Record<MemberId, number>; adjustments: Record<MemberId, number>; remainder: number } {
+  const count = memberIds.length;
+  const safeTotal = Math.round(totalPoisha);
+  const base = Math.trunc(safeTotal / count);
+  const remainder = safeTotal - base * count;
+
+  const shares = {} as Record<MemberId, number>;
+  const adjustments = {} as Record<MemberId, number>;
+
+  for (let i = 0; i < count; i++) {
+    const id = memberIds[i];
+    const adj = remainder > 0 && i < remainder ? 1 : remainder < 0 && i < Math.abs(remainder) ? -1 : 0;
+    shares[id] = base + adj;
+    adjustments[id] = adj;
+  }
+
+  return { shares, adjustments, remainder };
+}
+
+/** Sum confirmed/paid contributions on an expense. */
+export function sumPaidContributionsPoisha(contributions: Contribution[]): number {
+  return contributions
+    .filter((c) => c.paymentStatus === 'paid')
+    .reduce((acc, c) => acc + Math.round(c.amountPoisha), 0);
+}
+
+/** Sum all contributions (regardless of pending/paid status). */
+export function sumAllContributionsPoisha(contributions: Contribution[]): number {
+  return contributions.reduce((acc, c) => acc + Math.round(c.amountPoisha), 0);
+}
+
+/**
+ * Minimum-transfer settlement engine (greedy max-creditor / max-debtor matching).
+ * Guarantees at most N-1 transfers (<= 3 transfers for 4 friends) and exact zero residue.
+ */
+export function calculateMinTransfers(
+  balances: Array<{ memberId: MemberId; netBalancePoisha: number }>
+): SuggestedTransfer[] {
+  const debtors = balances
+    .filter((b) => Math.round(b.netBalancePoisha) < 0)
+    .map((b) => ({ memberId: b.memberId, amount: Math.abs(Math.round(b.netBalancePoisha)) }))
+    .sort((a, b) => b.amount - a.amount || CANONICAL_MEMBER_IDS.indexOf(a.memberId) - CANONICAL_MEMBER_IDS.indexOf(b.memberId));
+
+  const creditors = balances
+    .filter((b) => Math.round(b.netBalancePoisha) > 0)
+    .map((b) => ({ memberId: b.memberId, amount: Math.round(b.netBalancePoisha) }))
+    .sort((a, b) => b.amount - a.amount || CANONICAL_MEMBER_IDS.indexOf(a.memberId) - CANONICAL_MEMBER_IDS.indexOf(b.memberId));
+
+  const transfers: SuggestedTransfer[] = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < debtors.length && j < creditors.length) {
+    const debtor = debtors[i];
+    const creditor = creditors[j];
+    const transferAmount = Math.min(debtor.amount, creditor.amount);
+
+    if (transferAmount > 0) {
+      transfers.push({
+        id: `${debtor.memberId}->${creditor.memberId}-${transferAmount}`,
+        payerId: debtor.memberId,
+        receiverId: creditor.memberId,
+        amountPoisha: transferAmount
+      });
+    }
+
+    debtor.amount -= transferAmount;
+    creditor.amount -= transferAmount;
+
+    if (debtor.amount === 0) i++;
+    if (creditor.amount === 0) j++;
+  }
+
+  return transfers;
+}
+
+/**
+ * Full group financial engine.
+ * Rules strictly enforced:
+ * 1. Planned expenses NEVER affect settlement balances or actual totals.
+ * 2. Personal (isShared === false) expenses NEVER affect equal group settlement.
+ * 3. Settlement transfers are NEVER added to shared expense totals.
+ * 4. All calculations run in integer poisha; balanceChecksumPoisha is always 0.
+ */
+export function computeFinancialSummary(
+  expenses: Expense[],
+  settlements: SettlementRecord[],
+  memberIds: readonly MemberId[] = CANONICAL_MEMBER_IDS
+): FinancialSummary {
+  const byCategory = {} as Record<ExpenseCategory, { plannedPoisha: number; actualPoisha: number }>;
+  for (const cat of ALL_CATEGORIES) {
+    byCategory[cat] = { plannedPoisha: 0, actualPoisha: 0 };
+  }
+
+  const byDay: Record<number, { plannedPoisha: number; actualPoisha: number }> = {
+    1: { plannedPoisha: 0, actualPoisha: 0 },
+    2: { plannedPoisha: 0, actualPoisha: 0 },
+    3: { plannedPoisha: 0, actualPoisha: 0 },
+    4: { plannedPoisha: 0, actualPoisha: 0 },
+    5: { plannedPoisha: 0, actualPoisha: 0 }
+  };
+
+  let totalPlannedPoisha = 0;
+  let totalConfirmedSharedPoisha = 0;
+  let totalPersonalPoisha = 0;
+  let totalActualContributionsPoisha = 0;
+  let totalRoundingRemainderPoisha = 0;
+
+  const balanceMap = new Map<MemberId, MemberBalance>();
+  for (const id of memberIds) {
+    balanceMap.set(id, {
+      memberId: id,
+      totalPaidPoisha: 0,
+      personalPaidPoisha: 0,
+      equalSharePoisha: 0,
+      roundingAdjustmentPoisha: 0,
+      rawNetBalancePoisha: 0,
+      settlementPaidOutPoisha: 0,
+      settlementReceivedPoisha: 0,
+      netBalancePoisha: 0
+    });
+  }
+
+  for (const exp of expenses) {
+    const groupTotal = Math.round(exp.groupTotalPoisha);
+    const dayKey = exp.dayNumber >= 1 && exp.dayNumber <= 5 ? exp.dayNumber : 1;
+
+    if (!byCategory[exp.category]) {
+      byCategory[exp.category] = { plannedPoisha: 0, actualPoisha: 0 };
+    }
+    if (!byDay[dayKey]) {
+      byDay[dayKey] = { plannedPoisha: 0, actualPoisha: 0 };
+    }
+
+    if (exp.status === 'planned') {
+      if (exp.isShared) {
+        totalPlannedPoisha += groupTotal;
+        byCategory[exp.category].plannedPoisha += groupTotal;
+        byDay[dayKey].plannedPoisha += groupTotal;
+      }
+      // STRICT: Planned expenses never affect actual balances or settlement
+      continue;
+    }
+
+    // Confirmed expense
+    if (!exp.isShared) {
+      totalPersonalPoisha += groupTotal;
+      byCategory[exp.category].actualPoisha += groupTotal;
+      for (const c of exp.contributions) {
+        if (c.paymentStatus === 'paid') {
+          const mb = balanceMap.get(c.memberId);
+          if (mb) mb.personalPaidPoisha += Math.round(c.amountPoisha);
+        }
+      }
+      continue;
+    }
+
+    // Confirmed shared expense — compute paid contributions sum to protect against double-counting / partial entry
+    const paidSum = sumPaidContributionsPoisha(exp.contributions);
+    const effectiveSharedTotal = groupTotal;
+
+    totalConfirmedSharedPoisha += effectiveSharedTotal;
+    totalActualContributionsPoisha += paidSum;
+    byCategory[exp.category].actualPoisha += effectiveSharedTotal;
+    byDay[dayKey].actualPoisha += effectiveSharedTotal;
+
+    // Split the actual paid pool equally so the invariant sum(netBalance) === 0 holds strictly
+    // even if a user logs a partial payment before remaining payers record their share.
+    const { shares, adjustments, remainder } = splitEquallyPoisha(paidSum, memberIds);
+    totalRoundingRemainderPoisha += remainder;
+
+    for (const id of memberIds) {
+      const mb = balanceMap.get(id)!;
+      mb.equalSharePoisha += shares[id];
+      mb.roundingAdjustmentPoisha += adjustments[id];
+    }
+
+    for (const c of exp.contributions) {
+      if (c.paymentStatus === 'paid') {
+        const mb = balanceMap.get(c.memberId);
+        if (mb) {
+          mb.totalPaidPoisha += Math.round(c.amountPoisha);
+        }
+      }
+    }
+  }
+
+  // Apply ONLY confirmed settlement transfers (never adds to shared expense totals!)
+  for (const s of settlements) {
+    if (s.status !== 'confirmed') continue;
+    const amt = Math.round(s.amountPoisha);
+    const payer = balanceMap.get(s.payerId);
+    const receiver = balanceMap.get(s.receiverId);
+    if (payer) payer.settlementPaidOutPoisha += amt;
+    if (receiver) receiver.settlementReceivedPoisha += amt;
+  }
+
+  const memberBalances: MemberBalance[] = memberIds.map((id) => {
+    const mb = balanceMap.get(id)!;
+    mb.rawNetBalancePoisha = mb.totalPaidPoisha - mb.equalSharePoisha;
+    mb.netBalancePoisha =
+      mb.rawNetBalancePoisha + mb.settlementPaidOutPoisha - mb.settlementReceivedPoisha;
+    return mb;
+  });
+
+  const rawChecksumPoisha = memberBalances.reduce((acc, b) => acc + b.rawNetBalancePoisha, 0);
+  const balanceChecksumPoisha = memberBalances.reduce((acc, b) => acc + b.netBalancePoisha, 0);
+
+  const rawSuggestedTransfers = calculateMinTransfers(
+    memberBalances.map((b) => ({ memberId: b.memberId, netBalancePoisha: b.rawNetBalancePoisha }))
+  );
+
+  const remainingSuggestedTransfers = calculateMinTransfers(
+    memberBalances.map((b) => ({ memberId: b.memberId, netBalancePoisha: b.netBalancePoisha }))
+  );
+
+  const { shares: plannedShares } = splitEquallyPoisha(totalPlannedPoisha, memberIds);
+  const { shares: confirmedShares } = splitEquallyPoisha(totalConfirmedSharedPoisha, memberIds);
+
+  return {
+    totalPlannedPoisha,
+    plannedPerPersonPoisha: plannedShares[memberIds[0]] ?? 0,
+    totalConfirmedSharedPoisha,
+    confirmedSharedPerPersonPoisha: confirmedShares[memberIds[0]] ?? 0,
+    totalPersonalPoisha,
+    totalActualContributionsPoisha,
+    remainingPlannedBudgetPoisha: totalPlannedPoisha - totalConfirmedSharedPoisha,
+    totalRoundingRemainderPoisha,
+    memberBalances,
+    rawSuggestedTransfers,
+    remainingSuggestedTransfers,
+    balanceChecksumPoisha,
+    rawChecksumPoisha,
+    byCategory,
+    byDay
+  };
+}
+
+/** Validate that contributions match group total (detects double-counting or shortfall). */
+export function validateContributions(
+  groupTotalPoisha: number,
+  contributions: Contribution[]
+): { sumPoisha: number; diffPoisha: number; isExact: boolean; isOver: boolean; isUnder: boolean } {
+  const sumPoisha = sumPaidContributionsPoisha(contributions);
+  const diffPoisha = sumPoisha - Math.round(groupTotalPoisha);
+  return {
+    sumPoisha,
+    diffPoisha,
+    isExact: diffPoisha === 0,
+    isOver: diffPoisha > 0,
+    isUnder: diffPoisha < 0
+  };
+}

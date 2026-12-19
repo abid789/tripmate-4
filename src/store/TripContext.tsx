@@ -1,0 +1,926 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  ActivityItem,
+  AuditEntry,
+  BudgetTarget,
+  ChecklistItem,
+  Expense,
+  FinancialSummary,
+  GalleryPhoto,
+  ItineraryEvent,
+  MapStop,
+  Member,
+  MemberId,
+  PageId,
+  QueuedOperation,
+  SettlementRecord,
+  SharedNote,
+  SyncState,
+  TripRoom,
+  TripState
+} from '../types/tripmate';
+import { computeFinancialSummary } from '../lib/finance';
+import { createId, generateInviteCode, getTourDateISO } from '../lib/format';
+import { createInitialTripState, DEFAULT_TRIP_ID } from '../data/seedData';
+import { getFirebaseServices, isFirebaseConfigured, signOutFirebase } from '../services/firebase';
+import {
+  createOrSeedCloudTrip,
+  executeCloudOperation,
+  joinCloudTripByInviteCode,
+  subscribeToCloudTrip
+} from '../services/firestoreRepo';
+import {
+  createSyncChannel,
+  deleteQueueOperation,
+  getMeta,
+  loadQueueFromIDB,
+  loadTripStateFromIDB,
+  putQueueOperation,
+  saveTripStateToIDB,
+  setMeta,
+  type SyncBroadcastMessage
+} from '../services/localDb';
+
+export interface ToastItem {
+  id: string;
+  title: string;
+  description?: string;
+  tone: 'info' | 'success' | 'warning' | 'error';
+}
+
+interface TripContextValue {
+  state: TripState;
+  summary: FinancialSummary;
+  activeMemberId: MemberId;
+  activeMember: Member;
+  setActiveMemberId: (id: MemberId) => void;
+  activePage: PageId;
+  setActivePage: (page: PageId) => void;
+  selectedMemberView: MemberId;
+  setSelectedMemberView: (id: MemberId) => void;
+  editingExpense: Expense | null;
+  isExpenseModalOpen: boolean;
+  openAddExpenseModal: (prefill?: Partial<Expense>) => void;
+  openEditExpenseModal: (expense: Expense) => void;
+  closeExpenseModal: () => void;
+  expenseModalPrefill: Partial<Expense> | null;
+  isOnline: boolean;
+  syncMode: 'cloud' | 'local';
+  isCloudConfigured: boolean;
+  authUser: User | null;
+  lastSyncedAt: string | null;
+  pendingQueue: QueuedOperation[];
+  isSyncing: boolean;
+  cloudError: string | null;
+  hasEnteredApp: boolean;
+  enterApp: (target?: PageId) => void;
+  toasts: ToastItem[];
+  pushToast: (toast: Omit<ToastItem, 'id'>) => void;
+  dismissToast: (id: string) => void;
+  // Data actions
+  upsertExpense: (expense: Expense, auditSummary?: string) => Promise<void>;
+  deleteExpense: (expenseId: string) => Promise<void>;
+  upsertSettlement: (record: SettlementRecord, auditSummary?: string) => Promise<void>;
+  upsertItineraryEvent: (event: ItineraryEvent) => Promise<void>;
+  updateTripSettings: (patch: Partial<TripRoom>) => Promise<void>;
+  updateTourMonthYear: (year: number, month: number) => Promise<void>;
+  updateBudgetTargets: (targets: BudgetTarget[]) => Promise<void>;
+  updateMapStop: (stop: MapStop) => Promise<void>;
+  upsertNote: (note: SharedNote) => Promise<void>;
+  deleteNote: (noteId: string) => Promise<void>;
+  upsertChecklistItem: (item: ChecklistItem) => Promise<void>;
+  deleteChecklistItem: (itemId: string) => Promise<void>;
+  upsertGalleryPhoto: (photo: GalleryPhoto) => Promise<void>;
+  deleteGalleryPhoto: (photoId: string) => Promise<void>;
+  retrySyncQueue: () => Promise<void>;
+  resetDemoData: () => Promise<void>;
+  createCloudTripRoom: (roomName?: string) => Promise<void>;
+  joinTripRoomByCode: (code: string, memberId: MemberId) => Promise<void>;
+  signOutUser: () => Promise<void>;
+  getMemberName: (id: MemberId) => string;
+  getMember: (id: MemberId) => Member;
+}
+
+const TripContext = createContext<TripContextValue | null>(null);
+
+export function TripProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<TripState>(() => createInitialTripState());
+  const [hydrated, setHydrated] = useState(false);
+  const [activeMemberId, setActiveMemberIdState] = useState<MemberId>('abid');
+  const [activePage, setActivePage] = useState<PageId>('splash');
+  const [selectedMemberView, setSelectedMemberView] = useState<MemberId>('abid');
+  const [hasEnteredApp, setHasEnteredApp] = useState(false);
+
+  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [expenseModalPrefill, setExpenseModalPrefill] = useState<Partial<Expense> | null>(null);
+
+  const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [pendingQueue, setPendingQueue] = useState<QueuedOperation[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [activeTripId, setActiveTripId] = useState<string>(DEFAULT_TRIP_ID);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const tabSenderIdRef = useRef(createId('tab'));
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const syncMode: 'cloud' | 'local' = isFirebaseConfigured && authUser ? 'cloud' : 'local';
+
+  const pushToast = useCallback((toast: Omit<ToastItem, 'id'>) => {
+    const id = createId('toast');
+    setToasts((prev) => [{ ...toast, id }, ...prev].slice(0, 4));
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  // 1. Hydrate from IndexedDB on startup (NOT localStorage as primary DB!)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const storedTripId = (await getMeta<string>('activeTripId')) ?? DEFAULT_TRIP_ID;
+        const storedMember = (await getMeta<MemberId>('activeMemberId')) ?? 'abid';
+        const storedEntered = (await getMeta<boolean>('hasEnteredApp')) ?? false;
+        const saved = await loadTripStateFromIDB(storedTripId);
+        const queue = await loadQueueFromIDB();
+
+        if (!active) return;
+
+        setActiveTripId(storedTripId);
+        setActiveMemberIdState(storedMember);
+        setSelectedMemberView(storedMember);
+        setPendingQueue(queue);
+
+        if (saved) {
+          setState(saved);
+        } else {
+          const seed = createInitialTripState();
+          setState(seed);
+          await saveTripStateToIDB(seed);
+        }
+
+        if (storedEntered) {
+          setHasEnteredApp(true);
+          setActivePage('home');
+        }
+        setLastSyncedAt(new Date().toISOString());
+      } catch (err) {
+        console.error('Failed to hydrate IndexedDB:', err);
+      } finally {
+        if (active) setHydrated(true);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 2. Listen for browser online / offline events
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      pushToast({ title: 'Back online', description: 'Checking pending changes to sync.', tone: 'success' });
+    };
+    const onOffline = () => {
+      setIsOnline(false);
+      pushToast({ title: 'You are offline', description: 'Changes will save locally and auto-sync when reconnected.', tone: 'warning' });
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [pushToast]);
+
+  // 3. Multi-tab BroadcastChannel live sync for Local Sandbox testing across 4 sessions
+  useEffect(() => {
+    const ch = createSyncChannel();
+    channelRef.current = ch;
+    if (!ch) return;
+
+    ch.onmessage = (event: MessageEvent<SyncBroadcastMessage>) => {
+      const msg = event.data;
+      if (!msg || msg.senderId === tabSenderIdRef.current) return;
+      if (msg.type === 'STATE_UPDATED' && msg.tripId === activeTripId && syncMode === 'local') {
+        setState(msg.state);
+        setLastSyncedAt(msg.timestamp);
+      }
+    };
+
+    return () => {
+      ch.close();
+      channelRef.current = null;
+    };
+  }, [activeTripId, syncMode]);
+
+  // 4. Optional Firebase Auth listener
+  useEffect(() => {
+    const svc = getFirebaseServices();
+    if (!svc) return;
+    return onAuthStateChanged(svc.auth, (user) => {
+      setAuthUser(user);
+    });
+  }, []);
+
+  // 5. Real-time Firestore subscription when signed in & configured
+  useEffect(() => {
+    if (syncMode !== 'cloud' || !activeTripId) return;
+    setCloudError(null);
+
+    const unsub = subscribeToCloudTrip(activeTripId, {
+      onTrip: (trip) => setState((prev) => ({ ...prev, trip })),
+      onMembers: (members) => {
+        if (members.length > 0) setState((prev) => ({ ...prev, members }));
+      },
+      onExpenses: (expenses) =>
+        setState((prev) => ({
+          ...prev,
+          expenses: [...expenses].sort((a, b) => a.dayNumber - b.dayNumber || a.createdAt.localeCompare(b.createdAt))
+        })),
+      onSettlements: (settlements) => setState((prev) => ({ ...prev, settlements })),
+      onItinerary: (itinerary) => {
+        if (itinerary.length > 0) {
+          setState((prev) => ({
+            ...prev,
+            itinerary: [...itinerary].sort((a, b) => a.dayNumber - b.dayNumber || a.startTime.localeCompare(b.startTime))
+          }));
+        }
+      },
+      onActivities: (activities) => setState((prev) => ({ ...prev, activities })),
+      onAuditLog: (auditLog) => setState((prev) => ({ ...prev, auditLog })),
+      onNotes: (notes) => setState((prev) => ({ ...prev, notes })),
+      onChecklist: (checklist) => setState((prev) => ({ ...prev, checklist })),
+      onGallery: (gallery) => setState((prev) => ({ ...prev, gallery })),
+      onSyncMeta: (fromCache, hasPending) => {
+        if (!fromCache && !hasPending) {
+          setLastSyncedAt(new Date().toISOString());
+        }
+      },
+      onError: (err) => {
+        console.error('Firestore subscription error:', err);
+        setCloudError(err.message);
+      }
+    });
+
+    return () => unsub();
+  }, [syncMode, activeTripId]);
+
+  // Persist local IndexedDB cache whenever state changes after hydration
+  useEffect(() => {
+    if (!hydrated) return;
+    saveTripStateToIDB(state).catch(() => {});
+  }, [state, hydrated]);
+
+  // Replay pending offline queue when online & in cloud mode
+  const flushQueue = useCallback(async () => {
+    if (!isOnline || syncMode !== 'cloud' || isSyncing) return;
+    const queue = await loadQueueFromIDB();
+    if (queue.length === 0) {
+      setPendingQueue([]);
+      return;
+    }
+
+    setIsSyncing(true);
+    let syncedCount = 0;
+    let failedCount = 0;
+
+    for (const op of queue) {
+      try {
+        await executeCloudOperation(activeTripId, op);
+        await deleteQueueOperation(op.id);
+        syncedCount++;
+      } catch (err) {
+        failedCount++;
+        const updatedOp: QueuedOperation = {
+          ...op,
+          status: 'failed',
+          attempts: op.attempts + 1,
+          lastError: err instanceof Error ? err.message : 'Sync failed'
+        };
+        await putQueueOperation(updatedOp);
+      }
+    }
+
+    const remaining = await loadQueueFromIDB();
+    setPendingQueue(remaining);
+    setIsSyncing(false);
+
+    if (syncedCount > 0) {
+      setLastSyncedAt(new Date().toISOString());
+      pushToast({
+        title: `Synchronized ${syncedCount} change${syncedCount > 1 ? 's' : ''}`,
+        description: 'All devices are up to date.',
+        tone: 'success'
+      });
+    }
+    if (failedCount > 0) {
+      pushToast({
+        title: `${failedCount} change${failedCount > 1 ? 's' : ''} need attention`,
+        description: 'Check Settings → Offline Queue to retry.',
+        tone: 'error'
+      });
+    }
+  }, [activeTripId, isOnline, isSyncing, pushToast, syncMode]);
+
+  useEffect(() => {
+    if (isOnline && syncMode === 'cloud' && pendingQueue.length > 0) {
+      flushQueue();
+    }
+  }, [isOnline, syncMode, pendingQueue.length, flushQueue]);
+
+  // Broadcast helper for local multi-tab real-time sync
+  const broadcastLocalState = useCallback((next: TripState) => {
+    const now = new Date().toISOString();
+    setLastSyncedAt(now);
+    saveTripStateToIDB(next).catch(() => {});
+    channelRef.current?.postMessage({
+      type: 'STATE_UPDATED',
+      tripId: next.trip.id,
+      senderId: tabSenderIdRef.current,
+      timestamp: now,
+      state: next
+    } satisfies SyncBroadcastMessage);
+  }, []);
+
+  // Commit operation (writes optimistically + persists to IndexedDB + queues/syncs to cloud)
+  const commitOperation = useCallback(
+    async (op: Omit<QueuedOperation, 'status' | 'attempts' | 'createdAt'>, nextStateUpdater: (prev: TripState) => TripState) => {
+      const fullOp: QueuedOperation = {
+        ...op,
+        status: 'pending',
+        attempts: 0,
+        createdAt: new Date().toISOString()
+      };
+
+      setState((prev) => {
+        const next = nextStateUpdater(prev);
+        if (syncMode === 'local') {
+          broadcastLocalState(next);
+        }
+        return next;
+      });
+
+      if (syncMode === 'cloud') {
+        if (!isOnline) {
+          await putQueueOperation(fullOp);
+          setPendingQueue(await loadQueueFromIDB());
+          return;
+        }
+        try {
+          await executeCloudOperation(activeTripId, fullOp);
+          setLastSyncedAt(new Date().toISOString());
+        } catch (err) {
+          await putQueueOperation({
+            ...fullOp,
+            status: 'failed',
+            attempts: 1,
+            lastError: err instanceof Error ? err.message : 'Write failed'
+          });
+          setPendingQueue(await loadQueueFromIDB());
+          pushToast({ title: 'Saved offline', description: 'Will retry sync when connection stabilizes.', tone: 'warning' });
+        }
+      } else if (!isOnline) {
+        // Track offline local queue visibly so users can test offline UX cleanly even in Local Sandbox!
+        await putQueueOperation(fullOp);
+        setPendingQueue(await loadQueueFromIDB());
+      }
+    },
+    [activeTripId, broadcastLocalState, isOnline, pushToast, syncMode]
+  );
+
+  // When back online in local mode, flush visual queue cleanly (data already in IDB)
+  useEffect(() => {
+    if (isOnline && syncMode === 'local' && pendingQueue.length > 0) {
+      (async () => {
+        const q = await loadQueueFromIDB();
+        for (const op of q) {
+          await deleteQueueOperation(op.id);
+        }
+        setPendingQueue([]);
+        setLastSyncedAt(new Date().toISOString());
+        if (q.length > 0) {
+          pushToast({
+            title: `Offline queue synced (${q.length})`,
+            description: 'Local IndexedDB & open tabs updated with zero duplicates.',
+            tone: 'success'
+          });
+        }
+      })();
+    }
+  }, [isOnline, pendingQueue.length, pushToast, syncMode]);
+
+  const setActiveMemberId = useCallback((id: MemberId) => {
+    setActiveMemberIdState(id);
+    setSelectedMemberView(id);
+    setMeta('activeMemberId', id).catch(() => {});
+  }, []);
+
+  const enterApp = useCallback((target: PageId = 'home') => {
+    setHasEnteredApp(true);
+    setActivePage(target);
+    setMeta('hasEnteredApp', true).catch(() => {});
+  }, []);
+
+  const appendActivityAndAudit = useCallback(
+    (
+      action: string,
+      detail: string,
+      entityType: ActivityItem['entityType'],
+      entityId?: string,
+      amountPoisha?: number,
+      audit?: { entityType: AuditEntry['entityType']; action: AuditEntry['action']; summary: string; previousValue?: string; newValue?: string }
+    ) => {
+      const now = new Date().toISOString();
+      const act: ActivityItem = {
+        id: createId('act'),
+        tripId: activeTripId,
+        operationId: createId('op-act'),
+        memberId: activeMemberId,
+        action,
+        detail,
+        entityType,
+        entityId,
+        amountPoisha,
+        timestamp: now
+      };
+      const aud: AuditEntry | null = audit
+        ? {
+            id: createId('aud'),
+            tripId: activeTripId,
+            memberId: activeMemberId,
+            entityType: audit.entityType,
+            entityId: entityId ?? '',
+            action: audit.action,
+            summary: audit.summary,
+            previousValue: audit.previousValue,
+            newValue: audit.newValue,
+            timestamp: now
+          }
+        : null;
+      return { act, aud };
+    },
+    [activeMemberId, activeTripId]
+  );
+
+  // --- CRUD Actions ---
+  const upsertExpense = useCallback(
+    async (expense: Expense, auditSummary?: string) => {
+      const exists = state.expenses.find((e) => e.id === expense.id);
+      const syncState: SyncState = syncMode === 'cloud' ? (isOnline ? 'synced' : 'pending') : isOnline ? 'local' : 'pending';
+      const now = new Date().toISOString();
+      const saved: Expense = {
+        ...expense,
+        tripId: activeTripId,
+        operationId: expense.operationId || createId('op-exp'),
+        updatedBy: activeMemberId,
+        updatedAt: now,
+        syncState
+      };
+
+      const { act, aud } = appendActivityAndAudit(
+        exists ? `Updated "${saved.title}"` : `Added "${saved.title}"`,
+        `${saved.status === 'confirmed' ? 'Confirmed actual' : 'Planned'} · ${saved.isShared ? 'Shared ÷4' : 'Personal'}`,
+        'expense',
+        saved.id,
+        saved.groupTotalPoisha,
+        {
+          entityType: 'expense',
+          action: exists ? 'updated' : 'created',
+          summary: auditSummary ?? `${exists ? 'Updated' : 'Created'} ${saved.title} (${saved.status})`,
+          previousValue: exists ? `${exists.groupTotalPoisha / 100} BDT (${exists.status})` : undefined,
+          newValue: `${saved.groupTotalPoisha / 100} BDT (${saved.status})`
+        }
+      );
+
+      await commitOperation(
+        { id: saved.operationId, type: 'upsert_expense', payload: saved },
+        (prev) => ({
+          ...prev,
+          expenses: exists
+            ? prev.expenses.map((e) => (e.id === saved.id ? saved : e))
+            : [...prev.expenses, saved],
+          activities: [act, ...prev.activities],
+          auditLog: aud ? [aud, ...prev.auditLog] : prev.auditLog
+        })
+      );
+
+      if (syncMode === 'cloud' && isOnline) {
+        await executeCloudOperation(activeTripId, { id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+        if (aud) await executeCloudOperation(activeTripId, { id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+      }
+
+      pushToast({
+        title: exists ? 'Expense updated' : 'Expense saved',
+        description: !isOnline ? 'Queued offline — will sync automatically.' : saved.title,
+        tone: !isOnline ? 'warning' : 'success'
+      });
+    },
+    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.expenses, syncMode]
+  );
+
+  const deleteExpense = useCallback(
+    async (expenseId: string) => {
+      const target = state.expenses.find((e) => e.id === expenseId);
+      if (!target) return;
+      const now = new Date().toISOString();
+      const { act, aud } = appendActivityAndAudit(
+        `Deleted "${target.title}"`,
+        `Removed ${target.status} expense record`,
+        'expense',
+        expenseId,
+        target.groupTotalPoisha,
+        {
+          entityType: 'expense',
+          action: 'deleted',
+          summary: `Deleted expense "${target.title}" (${target.groupTotalPoisha / 100} BDT)`,
+          previousValue: `${target.groupTotalPoisha / 100} BDT (${target.status})`
+        }
+      );
+
+      await commitOperation(
+        { id: createId('op-del-exp'), type: 'delete_expense', payload: { id: expenseId } },
+        (prev) => ({
+          ...prev,
+          expenses: prev.expenses.filter((e) => e.id !== expenseId),
+          activities: [act, ...prev.activities],
+          auditLog: aud ? [aud, ...prev.auditLog] : prev.auditLog
+        })
+      );
+
+      if (syncMode === 'cloud' && isOnline) {
+        await executeCloudOperation(activeTripId, { id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+        if (aud) await executeCloudOperation(activeTripId, { id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+      }
+
+      pushToast({ title: 'Expense deleted', description: target.title, tone: 'info' });
+    },
+    [activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.expenses, syncMode]
+  );
+
+  const upsertSettlement = useCallback(
+    async (record: SettlementRecord, auditSummary?: string) => {
+      const exists = state.settlements.some((s) => s.id === record.id);
+      const now = new Date().toISOString();
+      const saved: SettlementRecord = {
+        ...record,
+        tripId: activeTripId,
+        operationId: record.operationId || createId('op-set'),
+        updatedAt: now,
+        syncState: syncMode === 'cloud' ? (isOnline ? 'synced' : 'pending') : isOnline ? 'local' : 'pending'
+      };
+      const payerName = state.members.find((m) => m.id === saved.payerId)?.name ?? saved.payerId;
+      const receiverName = state.members.find((m) => m.id === saved.receiverId)?.name ?? saved.receiverId;
+
+      const { act, aud } = appendActivityAndAudit(
+        saved.status === 'confirmed'
+          ? `Confirmed settlement: ${payerName} → ${receiverName}`
+          : `Marked transfer paid: ${payerName} → ${receiverName}`,
+        `Settlement status: ${saved.status} (NOT added to expense total)`,
+        'settlement',
+        saved.id,
+        saved.amountPoisha,
+        {
+          entityType: 'settlement',
+          action: saved.status === 'confirmed' ? 'confirmed' : 'paid',
+          summary: auditSummary ?? `${payerName} → ${receiverName} (${saved.amountPoisha / 100} BDT): ${saved.status}`
+        }
+      );
+
+      await commitOperation(
+        { id: saved.operationId, type: 'upsert_settlement', payload: saved },
+        (prev) => ({
+          ...prev,
+          settlements: exists
+            ? prev.settlements.map((s) => (s.id === saved.id ? saved : s))
+            : [saved, ...prev.settlements],
+          activities: [act, ...prev.activities],
+          auditLog: aud ? [aud, ...prev.auditLog] : prev.auditLog
+        })
+      );
+
+      if (syncMode === 'cloud' && isOnline) {
+        await executeCloudOperation(activeTripId, { id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+        if (aud) await executeCloudOperation(activeTripId, { id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+      }
+
+      pushToast({
+        title: saved.status === 'confirmed' ? 'Settlement confirmed' : 'Transfer marked paid',
+        description: `${payerName} → ${receiverName}`,
+        tone: 'success'
+      });
+    },
+    [activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.members, state.settlements, syncMode]
+  );
+
+  const upsertItineraryEvent = useCallback(
+    async (event: ItineraryEvent) => {
+      const saved = { ...event, tripId: activeTripId, updatedAt: new Date().toISOString() };
+      const exists = state.itinerary.some((e) => e.id === saved.id);
+      const { act } = appendActivityAndAudit(
+        exists ? `Edited itinerary: ${saved.title}` : `Added itinerary: ${saved.title}`,
+        `Day ${saved.dayNumber} · ${saved.startTime}`,
+        'itinerary',
+        saved.id
+      );
+
+      await commitOperation(
+        { id: createId('op-itin'), type: 'upsert_itinerary', payload: saved },
+        (prev) => ({
+          ...prev,
+          itinerary: exists
+            ? prev.itinerary.map((e) => (e.id === saved.id ? saved : e))
+            : [...prev.itinerary, saved],
+          activities: [act, ...prev.activities]
+        })
+      );
+      pushToast({ title: 'Itinerary updated', description: saved.title, tone: 'success' });
+    },
+    [activeTripId, appendActivityAndAudit, commitOperation, pushToast, state.itinerary]
+  );
+
+  const updateTripSettings = useCallback(
+    async (patch: Partial<TripRoom>) => {
+      await commitOperation(
+        { id: createId('op-trip'), type: 'update_trip', payload: patch },
+        (prev) => ({ ...prev, trip: { ...prev.trip, ...patch, updatedAt: new Date().toISOString() } })
+      );
+    },
+    [commitOperation]
+  );
+
+  const updateTourMonthYear = useCallback(
+    async (year: number, month: number) => {
+      await commitOperation(
+        { id: createId('op-dates'), type: 'update_trip', payload: { tourYear: year, tourMonth: month } },
+        (prev) => ({
+          ...prev,
+          trip: { ...prev.trip, tourYear: year, tourMonth: month, updatedAt: new Date().toISOString() },
+          expenses: prev.expenses.map((e) => ({
+            ...e,
+            date: getTourDateISO(year, month, e.dayNumber)
+          }))
+        })
+      );
+      pushToast({ title: 'Tour month & year updated', description: `Dates updated to 21st–25th of ${month}/${year}`, tone: 'success' });
+    },
+    [commitOperation, pushToast]
+  );
+
+  const updateBudgetTargets = useCallback(
+    async (targets: BudgetTarget[]) => {
+      await updateTripSettings({ budgetTargets: targets });
+      pushToast({ title: 'Budget targets updated', tone: 'success' });
+    },
+    [pushToast, updateTripSettings]
+  );
+
+  const updateMapStop = useCallback(
+    async (stop: MapStop) => {
+      const nextStops = state.trip.mapStops.map((s) => (s.id === stop.id ? stop : s));
+      await updateTripSettings({ mapStops: nextStops });
+      pushToast({ title: 'Map pin updated', description: `${stop.name} (${stop.coordStatus})`, tone: 'success' });
+    },
+    [pushToast, state.trip.mapStops, updateTripSettings]
+  );
+
+  const upsertNote = useCallback(
+    async (note: SharedNote) => {
+      const saved = { ...note, tripId: activeTripId, updatedAt: new Date().toISOString() };
+      const exists = state.notes.some((n) => n.id === saved.id);
+      await commitOperation(
+        { id: createId('op-note'), type: 'upsert_note', payload: saved },
+        (prev) => ({
+          ...prev,
+          notes: exists ? prev.notes.map((n) => (n.id === saved.id ? saved : n)) : [saved, ...prev.notes]
+        })
+      );
+      pushToast({ title: exists ? 'Note updated' : 'Note added', description: saved.title, tone: 'success' });
+    },
+    [activeTripId, commitOperation, pushToast, state.notes]
+  );
+
+  const deleteNote = useCallback(
+    async (noteId: string) => {
+      await commitOperation(
+        { id: createId('op-del-note'), type: 'delete_note', payload: { id: noteId } },
+        (prev) => ({ ...prev, notes: prev.notes.filter((n) => n.id !== noteId) })
+      );
+    },
+    [commitOperation]
+  );
+
+  const upsertChecklistItem = useCallback(
+    async (item: ChecklistItem) => {
+      const saved = { ...item, tripId: activeTripId, updatedBy: activeMemberId, updatedAt: new Date().toISOString() };
+      const exists = state.checklist.some((c) => c.id === saved.id);
+      await commitOperation(
+        { id: createId('op-chk'), type: 'upsert_checklist', payload: saved },
+        (prev) => ({
+          ...prev,
+          checklist: exists ? prev.checklist.map((c) => (c.id === saved.id ? saved : c)) : [saved, ...prev.checklist]
+        })
+      );
+    },
+    [activeMemberId, activeTripId, commitOperation, state.checklist]
+  );
+
+  const deleteChecklistItem = useCallback(
+    async (itemId: string) => {
+      await commitOperation(
+        { id: createId('op-del-chk'), type: 'delete_checklist', payload: { id: itemId } },
+        (prev) => ({ ...prev, checklist: prev.checklist.filter((c) => c.id !== itemId) })
+      );
+    },
+    [commitOperation]
+  );
+
+  const upsertGalleryPhoto = useCallback(
+    async (photo: GalleryPhoto) => {
+      const saved = { ...photo, tripId: activeTripId };
+      await commitOperation(
+        { id: createId('op-gal'), type: 'upsert_photo', payload: saved },
+        (prev) => ({ ...prev, gallery: [saved, ...prev.gallery] })
+      );
+      pushToast({ title: 'Photo added to gallery', description: saved.title, tone: 'success' });
+    },
+    [activeTripId, commitOperation, pushToast]
+  );
+
+  const deleteGalleryPhoto = useCallback(
+    async (photoId: string) => {
+      await commitOperation(
+        { id: createId('op-del-gal'), type: 'delete_photo', payload: { id: photoId } },
+        (prev) => ({ ...prev, gallery: prev.gallery.filter((p) => p.id !== photoId) })
+      );
+    },
+    [commitOperation]
+  );
+
+  const resetDemoData = useCallback(async () => {
+    const fresh = createInitialTripState(state.trip.tourYear, state.trip.tourMonth, state.trip.inviteCode);
+    setState(fresh);
+    await saveTripStateToIDB(fresh);
+    broadcastLocalState(fresh);
+    pushToast({ title: 'Reset to initial ৳34,500 planned trip', description: 'All planned expenses restored, zero payments confirmed.', tone: 'info' });
+  }, [broadcastLocalState, pushToast, state.trip.inviteCode, state.trip.tourMonth, state.trip.tourYear]);
+
+  const createCloudTripRoom = useCallback(
+    async (roomName?: string) => {
+      if (!authUser) throw new Error('Please sign in first to create a private cloud trip room.');
+      const newCode = generateInviteCode();
+      const newTripId = createId('tm4');
+      const fresh = createInitialTripState(state.trip.tourYear, state.trip.tourMonth, newCode);
+      fresh.trip.id = newTripId;
+      if (roomName?.trim()) fresh.trip.name = roomName.trim();
+      fresh.trip.memberUids = [authUser.uid];
+      fresh.expenses = fresh.expenses.map((e) => ({ ...e, tripId: newTripId }));
+      fresh.itinerary = fresh.itinerary.map((i) => ({ ...i, tripId: newTripId }));
+      fresh.notes = fresh.notes.map((n) => ({ ...n, tripId: newTripId }));
+      fresh.checklist = fresh.checklist.map((c) => ({ ...c, tripId: newTripId }));
+      fresh.gallery = fresh.gallery.map((g) => ({ ...g, tripId: newTripId }));
+      fresh.activities = fresh.activities.map((a) => ({ ...a, tripId: newTripId }));
+      await createOrSeedCloudTrip(fresh, authUser.uid);
+      setActiveTripId(newTripId);
+      setState(fresh);
+      await setMeta('activeTripId', newTripId);
+      pushToast({ title: 'Cloud trip room created!', description: `Invite code: ${newCode}`, tone: 'success' });
+    },
+    [authUser, pushToast, state.trip.tourMonth, state.trip.tourYear]
+  );
+
+  const joinTripRoomByCode = useCallback(
+    async (code: string, memberId: MemberId) => {
+      const normalized = code.trim().toUpperCase();
+      if (isFirebaseConfigured && authUser) {
+        const joinedId = await joinCloudTripByInviteCode(normalized, authUser.uid, memberId);
+        setActiveTripId(joinedId);
+        await setMeta('activeTripId', joinedId);
+        setActiveMemberId(memberId);
+        enterApp('home');
+        pushToast({ title: 'Joined private cloud trip!', description: `Signed in as ${memberId}`, tone: 'success' });
+        return;
+      }
+      if (normalized !== state.trip.inviteCode.toUpperCase() && normalized !== 'TM4-COXS') {
+        throw new Error(`In Local Mode, use room code ${state.trip.inviteCode} (or configure Firebase for cross-device rooms).`);
+      }
+      setActiveMemberId(memberId);
+      enterApp('home');
+      pushToast({ title: `Entered as ${state.members.find((m) => m.id === memberId)?.name}`, description: 'Local Mode (multi-tab sync active).', tone: 'info' });
+    },
+    [authUser, enterApp, pushToast, setActiveMemberId, state.members, state.trip.inviteCode]
+  );
+
+  const signOutUser = useCallback(async () => {
+    await signOutFirebase();
+    setAuthUser(null);
+    pushToast({ title: 'Signed out', tone: 'info' });
+  }, [pushToast]);
+
+  const openAddExpenseModal = useCallback((prefill?: Partial<Expense>) => {
+    setEditingExpense(null);
+    setExpenseModalPrefill(prefill ?? null);
+    setIsExpenseModalOpen(true);
+  }, []);
+
+  const openEditExpenseModal = useCallback((expense: Expense) => {
+    setEditingExpense(expense);
+    setExpenseModalPrefill(null);
+    setIsExpenseModalOpen(true);
+  }, []);
+
+  const closeExpenseModal = useCallback(() => {
+    setIsExpenseModalOpen(false);
+    setEditingExpense(null);
+    setExpenseModalPrefill(null);
+  }, []);
+
+  const summary = useMemo(
+    () => computeFinancialSummary(state.expenses, state.settlements),
+    [state.expenses, state.settlements]
+  );
+
+  const activeMember = useMemo(
+    () => state.members.find((m) => m.id === activeMemberId) ?? state.members[0],
+    [activeMemberId, state.members]
+  );
+
+  const getMember = useCallback(
+    (id: MemberId) => state.members.find((m) => m.id === id) ?? state.members[0],
+    [state.members]
+  );
+
+  const getMemberName = useCallback(
+    (id: MemberId) => getMember(id).name,
+    [getMember]
+  );
+
+  const value: TripContextValue = {
+    state,
+    summary,
+    activeMemberId,
+    activeMember,
+    setActiveMemberId,
+    activePage,
+    setActivePage,
+    selectedMemberView,
+    setSelectedMemberView,
+    editingExpense,
+    isExpenseModalOpen,
+    openAddExpenseModal,
+    openEditExpenseModal,
+    closeExpenseModal,
+    expenseModalPrefill,
+    isOnline,
+    syncMode,
+    isCloudConfigured: isFirebaseConfigured,
+    authUser,
+    lastSyncedAt,
+    pendingQueue,
+    isSyncing,
+    cloudError,
+    hasEnteredApp,
+    enterApp,
+    toasts,
+    pushToast,
+    dismissToast,
+    upsertExpense,
+    deleteExpense,
+    upsertSettlement,
+    upsertItineraryEvent,
+    updateTripSettings,
+    updateTourMonthYear,
+    updateBudgetTargets,
+    updateMapStop,
+    upsertNote,
+    deleteNote,
+    upsertChecklistItem,
+    deleteChecklistItem,
+    upsertGalleryPhoto,
+    deleteGalleryPhoto,
+    retrySyncQueue: flushQueue,
+    resetDemoData,
+    createCloudTripRoom,
+    joinTripRoomByCode,
+    signOutUser,
+    getMemberName,
+    getMember
+  };
+
+  return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
+}
+
+export function useTrip() {
+  const ctx = useContext(TripContext);
+  if (!ctx) throw new Error('useTrip must be used within TripProvider');
+  return ctx;
+}

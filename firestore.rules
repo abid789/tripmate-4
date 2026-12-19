@@ -1,0 +1,960 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — TRIPMATE 4
+// ===============================================================
+//
+// This security rules prototype assumes the following Firestore layout
+// (matching src/types/tripmate.ts and src/data/seedData.ts):
+//
+// Collection: trips
+// Document ID: {tripId}
+// Fields:
+//   - id: string (required, immutable, must equal tripId, 1..128 chars)
+//   - name: string (required, 1..120 chars)
+//   - tagline: string (optional, 0..240 chars)
+//   - tourYear: int (required, 2024..2035)
+//   - tourMonth: int (required, 1..12)
+//   - startDay: int (required, must be 21)
+//   - endDay: int (required, must be 25)
+//   - currency: string (required, must be 'BDT')
+//   - inviteCode: string (required, 6..32 chars; use high-entropy codes in prod)
+//   - budgetAlertPercent: number (required, 1..100)
+//   - createdBy: string (required, immutable, MemberId: 'abid'|'fardin'|'neha'|'mimma')
+//   - createdAt: timestamp|ISO string (required, immutable)
+//   - updatedAt: timestamp|ISO string (required)
+//   - memberUids: list<string> (required, unique non-empty Auth UIDs, size 1..4)
+//   - budgetTargets: list<map> (required, size 0..8; { category, plannedAmountPoisha })
+//   - mapStops: list<map> (required, size 0..12; validated stop objects)
+//
+// Subcollection: trips/{tripId}/joinReceipts
+// Document ID: {uid} (Firebase Auth UID of the joining user)
+// Purpose: Atomic batch proof that a non-member presented the secret active
+//          inviteCode when self-joining trips/{tripId}.
+// Fields:
+//   - uid: string (required, must equal request.auth.uid)
+//   - tripId: string (required, must equal parent tripId)
+//   - inviteCode: string (required, 6..32 chars, must match active invite & trip)
+//   - joinedAt: timestamp|ISO string (required)
+//
+// Subcollection: trips/{tripId}/members
+// Document ID: {memberId} ('abid'|'fardin'|'neha'|'mimma')
+// Fields:
+//   - id: string (required, immutable, must equal memberId)
+//   - name: string (required, 1..60 chars)
+//   - initials: string (required, 1..4 chars)
+//   - avatarColor: string (required, 4..20 chars)
+//   - gradient: string (required, 1..80 chars)
+//   - tagline: string (required, 0..100 chars)
+//   - role: string (required, immutable, 'organizer'|'member')
+//   - authUid: string|null (optional, 1..128 chars; claim-once by self)
+//   - email: string|null (optional, valid email <= 254 chars; NOTE: visible to trip members)
+//   - online: bool (optional)
+//   - joinedAt: timestamp|ISO string (required, immutable)
+//
+// Subcollection: trips/{tripId}/expenses
+// Document ID: {expenseId}
+// Fields:
+//   - id: string (required, immutable, must equal expenseId)
+//   - tripId: string (required, immutable, must equal parent tripId)
+//   - operationId: string (required, 1..128 chars)
+//   - title: string (required, 1..140 chars)
+//   - inputAmountPoisha: int (required, 0..1000000000)
+//   - amountBasis: string (required, 'group_total'|'per_person')
+//   - groupTotalPoisha: int (required, 0..4000000000; must equal input or input*4)
+//   - currency: string (required, must be 'BDT')
+//   - date: string (required, YYYY-MM-DD)
+//   - dayNumber: int (required, 1..5)
+//   - category: string (required, ExpenseCategory enum)
+//   - paymentMethod: string (required, PaymentMethod enum)
+//   - status: string (required, 'planned'|'confirmed')
+//   - isShared: bool (required)
+//   - contributions: list<map> (required, size 0..8; deep-validated)
+//   - location: string (required, 0..200 chars)
+//   - notes: string (required, 0..2000 chars)
+//   - includedNote: string|null (optional, 0..500 chars)
+//   - itineraryEventId: string|null (optional, 0..128 chars)
+//   - createdBy: string (required, immutable, MemberId)
+//   - updatedBy: string (required, MemberId)
+//   - createdAt: timestamp|ISO string (required, immutable)
+//   - updatedAt: timestamp|ISO string (required)
+//   - syncState: string|null (optional, 'local'|'pending'|'synced'|'failed')
+//
+// Subcollection: trips/{tripId}/settlements
+// Document ID: {settlementId}
+// Fields:
+//   - id: string (required, immutable, must equal settlementId)
+//   - tripId: string (required, immutable, must equal parent tripId)
+//   - operationId: string (required, 1..128 chars)
+//   - payerId: string (required, immutable, MemberId)
+//   - receiverId: string (required, immutable, MemberId, != payerId)
+//   - amountPoisha: int (required, 1..1000000000)
+//   - status: string (required, 'pending'|'paid'|'confirmed'; monotonic transition)
+//   - method: string|null (optional, PaymentMethod enum)
+//   - note: string|null (optional, 0..500 chars)
+//   - markedPaidBy: string|null (optional, MemberId)
+//   - markedPaidAt: timestamp|ISO string|null (optional)
+//   - confirmedBy: string|null (optional, MemberId)
+//   - confirmedAt: timestamp|ISO string|null (optional)
+//   - createdAt: timestamp|ISO string (required, immutable)
+//   - updatedAt: timestamp|ISO string (required)
+//   - syncState: string|null (optional, 'local'|'pending'|'synced'|'failed')
+//
+// Subcollection: trips/{tripId}/itinerary
+// Document ID: {eventId}
+// Fields:
+//   - id: string (required, immutable, must equal eventId)
+//   - tripId: string (required, immutable, must equal parent tripId)
+//   - dayNumber: int (required, 1..5)
+//   - dayOfMonth: int (required, 21..25)
+//   - title, subtitle, startTime, location, description, icon, updatedAt (required)
+//   - endTime, transportMode, accommodation, mealInfo, includedZeroCost,
+//     plannedAmountPoisha, linkedExpenseId, importantNote, imageUrl (optional)
+//
+// Subcollection: trips/{tripId}/activities (append-only, no update/delete)
+// Document ID: {activityId}
+// Fields:
+//   - id, tripId, operationId, memberId, action, detail, entityType, timestamp (required)
+//   - entityId, amountPoisha (optional)
+//
+// Subcollection: trips/{tripId}/auditLog (strictly append-only, no update/delete)
+// Document ID: {auditId}
+// Fields:
+//   - id, tripId, memberId, entityType, entityId, action, summary, timestamp (required)
+//   - previousValue, newValue (optional)
+//
+// Subcollection: trips/{tripId}/notes
+// Document ID: {noteId}
+// Fields:
+//   - id, tripId, title, content, category, pinned, createdBy, updatedAt (required)
+//
+// Subcollection: trips/{tripId}/checklist
+// Document ID: {itemId}
+// Fields:
+//   - id, tripId, title, category, assignedTo, completed, updatedBy, updatedAt (required)
+//
+// Subcollection: trips/{tripId}/gallery
+// Document ID: {photoId}
+// Fields:
+//   - id, tripId, title, caption, dayNumber, location, url, uploadedBy, createdAt (required)
+//   - isBundled (optional)
+//
+// Collection: invites
+// Document ID: {inviteCode} (6..32 chars)
+// Access: get allowed for signed-in users ONLY; list DENIED to prevent enumeration.
+// Fields:
+//   - tripId: string (required, immutable, 1..128 chars)
+//   - active: bool (required)
+//   - createdBy: string|null (optional, immutable, UID or MemberId)
+//   - createdAt: timestamp|ISO string|null (optional, immutable)
+//   - updatedAt: timestamp|ISO string|null (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidUidString(val) {
+      return isValidString(val, 1, 128);
+    }
+
+    function isValidMemberId(id) {
+      return id in ['abid', 'fardin', 'neha', 'mimma'];
+    }
+
+    function isValidOptionalMemberId(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             isValidMemberId(data[field]);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Allows Firestore timestamp OR ISO-8601 date/datetime string (format check only).
+    function isValidTimestampOrDate(val) {
+      return (val is timestamp) ||
+             (val is string &&
+              val.size() >= 10 &&
+              val.size() <= 40 &&
+              val.matches("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}.*Z?)?$"));
+    }
+
+    function isValidOptionalTimestampOrDate(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             isValidTimestampOrDate(data[field]);
+    }
+
+    function isValidIsoDateOnly(val) {
+      return val is string && val.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    // Allows https://, http://, or bundled /images/<name>.<ext> assets only.
+    // Blocks javascript:, data:, and path traversal sequences.
+    function isValidUrlOrLocalImage(url) {
+      return url is string &&
+             url.size() >= 1 &&
+             url.size() <= 2048 &&
+             (url.matches("^https://.*") ||
+              url.matches("^http://.*") ||
+              url.matches("^/images/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp|svg)$"));
+    }
+
+    function isValidInviteCodeFormat(code) {
+      return code is string &&
+             code.size() >= 6 &&
+             code.size() <= 32 &&
+             code.matches("^[A-Za-z0-9_-]+$");
+    }
+
+    function isValidExpenseCategory(cat) {
+      return cat in [
+        'Transportation',
+        'Hotel and Resort',
+        'Food',
+        'Shopping',
+        'Activities',
+        'Tickets',
+        'Personal',
+        'Miscellaneous'
+      ];
+    }
+
+    function isValidPaymentMethod(method) {
+      return method in ['Cash', 'bKash', 'Nagad', 'Card', 'Bank', 'Other'];
+    }
+
+    function isValidSyncState(state) {
+      return state in ['local', 'pending', 'synced', 'failed'];
+    }
+
+    // Membership helpers
+    function tripDocPath(tripId) {
+      return /databases/$(database)/documents/trips/$(tripId);
+    }
+
+    function isTripMember(tripId) {
+      return isAuthenticated() &&
+             exists(tripDocPath(tripId)) &&
+             request.auth.uid in get(tripDocPath(tripId)).data.memberUids;
+    }
+
+    // Used on subcollection creates so atomic trip-creation/join batches succeed.
+    function isTripMemberAfter(tripId) {
+      return isAuthenticated() &&
+             existsAfter(tripDocPath(tripId)) &&
+             request.auth.uid in getAfter(tripDocPath(tripId)).data.memberUids;
+    }
+
+    function isTripMemberOrAfter(tripId) {
+      return isTripMember(tripId) || isTripMemberAfter(tripId);
+    }
+
+    function hasActiveInviteForTrip(tripId, inviteCode) {
+      return isValidInviteCodeFormat(inviteCode) &&
+             exists(/databases/$(database)/documents/invites/$(inviteCode)) &&
+             get(/databases/$(database)/documents/invites/$(inviteCode)).data.active == true &&
+             get(/databases/$(database)/documents/invites/$(inviteCode)).data.tripId == tripId;
+    }
+
+    // ===============================================================
+    // Domain Validators (MUST be called in both create and update)
+    // ===============================================================
+
+    function isValidMemberUidsList(uids) {
+      return uids is list &&
+             uids.size() >= 1 &&
+             uids.size() <= 4 &&
+             uids.toSet().size() == uids.size() &&
+             (uids.size() < 1 || isValidUidString(uids[0])) &&
+             (uids.size() < 2 || isValidUidString(uids[1])) &&
+             (uids.size() < 3 || isValidUidString(uids[2])) &&
+             (uids.size() < 4 || isValidUidString(uids[3]));
+    }
+
+    function isValidBudgetTarget(item) {
+      return item is map &&
+             item.keys().hasAll(['category', 'plannedAmountPoisha']) &&
+             item.keys().hasOnly(['category', 'plannedAmountPoisha']) &&
+             isValidExpenseCategory(item.category) &&
+             item.plannedAmountPoisha is int &&
+             item.plannedAmountPoisha >= 0 &&
+             item.plannedAmountPoisha <= 1000000000;
+    }
+
+    function isValidBudgetTargetsList(targets) {
+      return targets is list &&
+             targets.size() <= 8 &&
+             (targets.size() < 1 || isValidBudgetTarget(targets[0])) &&
+             (targets.size() < 2 || isValidBudgetTarget(targets[1])) &&
+             (targets.size() < 3 || isValidBudgetTarget(targets[2])) &&
+             (targets.size() < 4 || isValidBudgetTarget(targets[3])) &&
+             (targets.size() < 5 || isValidBudgetTarget(targets[4])) &&
+             (targets.size() < 6 || isValidBudgetTarget(targets[5])) &&
+             (targets.size() < 7 || isValidBudgetTarget(targets[6])) &&
+             (targets.size() < 8 || isValidBudgetTarget(targets[7]));
+    }
+
+    function isValidMapStop(stop) {
+      return stop is map &&
+             stop.keys().hasAll([
+               'id', 'order', 'name', 'shortLabel', 'dayNumber', 'type',
+               'lat', 'lng', 'coordStatus', 'coordSourceNote', 'description',
+               'linkedEventIds', 'linkedExpenseIds'
+             ]) &&
+             stop.keys().hasOnly([
+               'id', 'order', 'name', 'shortLabel', 'dayNumber', 'type',
+               'lat', 'lng', 'coordStatus', 'coordSourceNote', 'transportToHere',
+               'transportLabel', 'description', 'imageUrl',
+               'linkedEventIds', 'linkedExpenseIds'
+             ]) &&
+             isValidString(stop.id, 1, 128) &&
+             stop.order is int && stop.order >= 1 && stop.order <= 50 &&
+             isValidString(stop.name, 1, 140) &&
+             isValidString(stop.shortLabel, 1, 80) &&
+             stop.dayNumber is int && stop.dayNumber >= 1 && stop.dayNumber <= 5 &&
+             stop.type in ['city', 'mountain', 'resort', 'hotel', 'beach'] &&
+             stop.lat is number && stop.lat >= -90 && stop.lat <= 90 &&
+             stop.lng is number && stop.lng >= -180 && stop.lng <= 180 &&
+             stop.coordStatus in ['verified', 'approximate', 'custom'] &&
+             isValidString(stop.coordSourceNote, 0, 500) &&
+             isValidString(stop.description, 0, 1000) &&
+             (!('transportToHere' in stop) || stop.transportToHere == null ||
+               stop.transportToHere in ['bus', 'auto', 'start']) &&
+             isValidOptionalString(stop, 'transportLabel', 0, 160) &&
+             (!('imageUrl' in stop) || stop.imageUrl == null || isValidUrlOrLocalImage(stop.imageUrl)) &&
+             stop.linkedEventIds is list && stop.linkedEventIds.size() <= 20 &&
+             stop.linkedExpenseIds is list && stop.linkedExpenseIds.size() <= 20;
+    }
+
+    function isValidMapStopsList(stops) {
+      return stops is list &&
+             stops.size() <= 12 &&
+             (stops.size() < 1 || isValidMapStop(stops[0])) &&
+             (stops.size() < 2 || isValidMapStop(stops[1])) &&
+             (stops.size() < 3 || isValidMapStop(stops[2])) &&
+             (stops.size() < 4 || isValidMapStop(stops[3])) &&
+             (stops.size() < 5 || isValidMapStop(stops[4])) &&
+             (stops.size() < 6 || isValidMapStop(stops[5])) &&
+             (stops.size() < 7 || isValidMapStop(stops[6])) &&
+             (stops.size() < 8 || isValidMapStop(stops[7])) &&
+             (stops.size() < 9 || isValidMapStop(stops[8])) &&
+             (stops.size() < 10 || isValidMapStop(stops[9])) &&
+             (stops.size() < 11 || isValidMapStop(stops[10])) &&
+             (stops.size() < 12 || isValidMapStop(stops[11]));
+    }
+
+    function isValidTrip(data, tripId) {
+      return hasRequiredFields([
+               'id', 'name', 'tourYear', 'tourMonth', 'startDay', 'endDay',
+               'currency', 'inviteCode', 'budgetAlertPercent', 'createdBy',
+               'createdAt', 'updatedAt', 'memberUids', 'budgetTargets', 'mapStops'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'name', 'tagline', 'tourYear', 'tourMonth', 'startDay', 'endDay',
+               'currency', 'inviteCode', 'budgetAlertPercent', 'createdBy',
+               'createdAt', 'updatedAt', 'memberUids', 'budgetTargets', 'mapStops'
+             ]) &&
+             data.id == tripId &&
+             isValidString(data.name, 1, 120) &&
+             isValidOptionalString(data, 'tagline', 0, 240) &&
+             data.tourYear is int && data.tourYear >= 2024 && data.tourYear <= 2035 &&
+             data.tourMonth is int && data.tourMonth >= 1 && data.tourMonth <= 12 &&
+             data.startDay is int && data.startDay == 21 &&
+             data.endDay is int && data.endDay == 25 &&
+             data.currency == 'BDT' &&
+             isValidInviteCodeFormat(data.inviteCode) &&
+             data.budgetAlertPercent is number &&
+             data.budgetAlertPercent >= 1 && data.budgetAlertPercent <= 100 &&
+             isValidMemberId(data.createdBy) &&
+             isValidTimestampOrDate(data.createdAt) &&
+             isValidTimestampOrDate(data.updatedAt) &&
+             isValidMemberUidsList(data.memberUids) &&
+             isValidBudgetTargetsList(data.budgetTargets) &&
+             isValidMapStopsList(data.mapStops);
+    }
+
+    function isValidJoinReceipt(data, tripId, uid) {
+      return hasRequiredFields(['uid', 'tripId', 'inviteCode', 'joinedAt']) &&
+             hasOnlyAllowedFields(['uid', 'tripId', 'inviteCode', 'joinedAt']) &&
+             data.uid == uid &&
+             data.tripId == tripId &&
+             isValidInviteCodeFormat(data.inviteCode) &&
+             isValidTimestampOrDate(data.joinedAt);
+    }
+
+    function isValidMember(data, memberId) {
+      return isValidMemberId(memberId) &&
+             hasRequiredFields([
+               'id', 'name', 'initials', 'avatarColor', 'gradient',
+               'tagline', 'role', 'joinedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'name', 'initials', 'avatarColor', 'gradient',
+               'tagline', 'role', 'authUid', 'email', 'online', 'joinedAt'
+             ]) &&
+             data.id == memberId &&
+             isValidString(data.name, 1, 60) &&
+             isValidString(data.initials, 1, 4) &&
+             isValidString(data.avatarColor, 4, 20) &&
+             isValidString(data.gradient, 1, 80) &&
+             isValidString(data.tagline, 0, 100) &&
+             data.role in ['organizer', 'member'] &&
+             (!('authUid' in data) || data.authUid == null || isValidUidString(data.authUid)) &&
+             (!('email' in data) || data.email == null || isValidEmail(data.email)) &&
+             (!('online' in data) || data.online is bool) &&
+             isValidTimestampOrDate(data.joinedAt);
+    }
+
+    function isValidContribution(c) {
+      return c is map &&
+             c.keys().hasAll(['id', 'memberId', 'amountPoisha', 'paymentStatus', 'recordedAt']) &&
+             c.keys().hasOnly(['id', 'memberId', 'amountPoisha', 'paymentStatus', 'recordedAt']) &&
+             isValidString(c.id, 1, 128) &&
+             isValidMemberId(c.memberId) &&
+             c.amountPoisha is int && c.amountPoisha >= 0 && c.amountPoisha <= 1000000000 &&
+             c.paymentStatus in ['paid', 'pending'] &&
+             isValidTimestampOrDate(c.recordedAt);
+    }
+
+    function isValidContributionsList(listData) {
+      return listData is list &&
+             listData.size() <= 8 &&
+             (listData.size() < 1 || isValidContribution(listData[0])) &&
+             (listData.size() < 2 || isValidContribution(listData[1])) &&
+             (listData.size() < 3 || isValidContribution(listData[2])) &&
+             (listData.size() < 4 || isValidContribution(listData[3])) &&
+             (listData.size() < 5 || isValidContribution(listData[4])) &&
+             (listData.size() < 6 || isValidContribution(listData[5])) &&
+             (listData.size() < 7 || isValidContribution(listData[6])) &&
+             (listData.size() < 8 || isValidContribution(listData[7]));
+    }
+
+    function isValidExpense(data, tripId, expenseId) {
+      return hasRequiredFields([
+               'id', 'tripId', 'operationId', 'title', 'inputAmountPoisha',
+               'amountBasis', 'groupTotalPoisha', 'currency', 'date', 'dayNumber',
+               'category', 'paymentMethod', 'status', 'isShared', 'contributions',
+               'location', 'notes', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'tripId', 'operationId', 'title', 'inputAmountPoisha',
+               'amountBasis', 'groupTotalPoisha', 'currency', 'date', 'dayNumber',
+               'category', 'paymentMethod', 'status', 'isShared', 'contributions',
+               'location', 'notes', 'includedNote', 'itineraryEventId',
+               'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'syncState'
+             ]) &&
+             data.id == expenseId &&
+             data.tripId == tripId &&
+             isValidString(data.operationId, 1, 128) &&
+             isValidString(data.title, 1, 140) &&
+             data.inputAmountPoisha is int &&
+             data.inputAmountPoisha >= 0 &&
+             data.inputAmountPoisha <= 1000000000 &&
+             data.amountBasis in ['group_total', 'per_person'] &&
+             data.groupTotalPoisha is int &&
+             data.groupTotalPoisha >= 0 &&
+             data.groupTotalPoisha <= 4000000000 &&
+             ((data.amountBasis == 'group_total' && data.groupTotalPoisha == data.inputAmountPoisha) ||
+              (data.amountBasis == 'per_person' && data.groupTotalPoisha == data.inputAmountPoisha * 4)) &&
+             data.currency == 'BDT' &&
+             isValidIsoDateOnly(data.date) &&
+             data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 5 &&
+             isValidExpenseCategory(data.category) &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             data.status in ['planned', 'confirmed'] &&
+             data.isShared is bool &&
+             isValidContributionsList(data.contributions) &&
+             isValidString(data.location, 0, 200) &&
+             isValidString(data.notes, 0, 2000) &&
+             isValidOptionalString(data, 'includedNote', 0, 500) &&
+             isValidOptionalString(data, 'itineraryEventId', 0, 128) &&
+             isValidMemberId(data.createdBy) &&
+             isValidMemberId(data.updatedBy) &&
+             isValidTimestampOrDate(data.createdAt) &&
+             isValidTimestampOrDate(data.updatedAt) &&
+             (!('syncState' in data) || data.syncState == null || isValidSyncState(data.syncState));
+    }
+
+    function isValidSettlement(data, tripId, settlementId) {
+      return hasRequiredFields([
+               'id', 'tripId', 'operationId', 'payerId', 'receiverId',
+               'amountPoisha', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'tripId', 'operationId', 'payerId', 'receiverId',
+               'amountPoisha', 'status', 'method', 'note',
+               'markedPaidBy', 'markedPaidAt', 'confirmedBy', 'confirmedAt',
+               'createdAt', 'updatedAt', 'syncState'
+             ]) &&
+             data.id == settlementId &&
+             data.tripId == tripId &&
+             isValidString(data.operationId, 1, 128) &&
+             isValidMemberId(data.payerId) &&
+             isValidMemberId(data.receiverId) &&
+             data.payerId != data.receiverId &&
+             data.amountPoisha is int &&
+             data.amountPoisha > 0 &&
+             data.amountPoisha <= 1000000000 &&
+             data.status in ['pending', 'paid', 'confirmed'] &&
+             (!('method' in data) || data.method == null || isValidPaymentMethod(data.method)) &&
+             isValidOptionalString(data, 'note', 0, 500) &&
+             isValidOptionalMemberId(data, 'markedPaidBy') &&
+             isValidOptionalTimestampOrDate(data, 'markedPaidAt') &&
+             isValidOptionalMemberId(data, 'confirmedBy') &&
+             isValidOptionalTimestampOrDate(data, 'confirmedAt') &&
+             isValidTimestampOrDate(data.createdAt) &&
+             isValidTimestampOrDate(data.updatedAt) &&
+             (!('syncState' in data) || data.syncState == null || isValidSyncState(data.syncState));
+    }
+
+    // Monotonic settlement workflow: pending -> paid -> confirmed (no reverting confirmed).
+    function isValidSettlementTransition() {
+      let prev = resource.data.status;
+      let next = request.resource.data.status;
+      return (prev == 'pending' && next in ['pending', 'paid', 'confirmed']) ||
+             (prev == 'paid' && next in ['paid', 'confirmed']) ||
+             (prev == 'confirmed' && next == 'confirmed');
+    }
+
+    function isValidItineraryEvent(data, tripId, eventId) {
+      return hasRequiredFields([
+               'id', 'tripId', 'dayNumber', 'dayOfMonth', 'title', 'subtitle',
+               'startTime', 'location', 'description', 'icon', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'tripId', 'dayNumber', 'dayOfMonth', 'title', 'subtitle',
+               'startTime', 'endTime', 'location', 'description', 'icon',
+               'transportMode', 'accommodation', 'mealInfo', 'includedZeroCost',
+               'plannedAmountPoisha', 'linkedExpenseId', 'importantNote',
+               'imageUrl', 'updatedAt'
+             ]) &&
+             data.id == eventId &&
+             data.tripId == tripId &&
+             data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 5 &&
+             data.dayOfMonth is int && data.dayOfMonth >= 21 && data.dayOfMonth <= 25 &&
+             isValidString(data.title, 1, 160) &&
+             isValidString(data.subtitle, 0, 240) &&
+             isValidString(data.startTime, 1, 20) &&
+             isValidOptionalString(data, 'endTime', 0, 20) &&
+             isValidString(data.location, 0, 200) &&
+             isValidString(data.description, 0, 2000) &&
+             data.icon in [
+               'bus-night', 'bus-return', 'mountain', 'resort', 'beach-resort',
+               'auto', 'hotel', 'meal', 'breakfast', 'checkout',
+               'explore', 'beach', 'pin'
+             ] &&
+             (!('transportMode' in data) || data.transportMode == null ||
+               data.transportMode in ['bus', 'auto', 'none']) &&
+             isValidOptionalString(data, 'accommodation', 0, 200) &&
+             isValidOptionalString(data, 'mealInfo', 0, 200) &&
+             (!('includedZeroCost' in data) || data.includedZeroCost == null ||
+               data.includedZeroCost is bool) &&
+             (!('plannedAmountPoisha' in data) || data.plannedAmountPoisha == null ||
+               (data.plannedAmountPoisha is int &&
+                data.plannedAmountPoisha >= 0 &&
+                data.plannedAmountPoisha <= 1000000000)) &&
+             isValidOptionalString(data, 'linkedExpenseId', 0, 128) &&
+             isValidOptionalString(data, 'importantNote', 0, 500) &&
+             (!('imageUrl' in data) || data.imageUrl == null || isValidUrlOrLocalImage(data.imageUrl)) &&
+             isValidTimestampOrDate(data.updatedAt);
+    }
+
+    function isValidActivityItem(data, tripId, activityId) {
+      return hasRequiredFields([
+               'id', 'tripId', 'operationId', 'memberId',
+               'action', 'detail', 'entityType', 'timestamp'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'tripId', 'operationId', 'memberId', 'action',
+               'detail', 'entityType', 'entityId', 'amountPoisha', 'timestamp'
+             ]) &&
+             data.id == activityId &&
+             data.tripId == tripId &&
+             isValidString(data.operationId, 1, 128) &&
+             isValidMemberId(data.memberId) &&
+             isValidString(data.action, 1, 160) &&
+             isValidString(data.detail, 0, 1000) &&
+             data.entityType in [
+               'expense', 'settlement', 'itinerary', 'trip',
+               'note', 'checklist', 'gallery', 'member'
+             ] &&
+             isValidOptionalString(data, 'entityId', 0, 128) &&
+             (!('amountPoisha' in data) || data.amountPoisha == null ||
+               (data.amountPoisha is int &&
+                data.amountPoisha >= 0 &&
+                data.amountPoisha <= 4000000000)) &&
+             isValidTimestampOrDate(data.timestamp);
+    }
+
+    function isValidAuditEntry(data, tripId, auditId) {
+      return hasRequiredFields([
+               'id', 'tripId', 'memberId', 'entityType',
+               'entityId', 'action', 'summary', 'timestamp'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'tripId', 'memberId', 'entityType', 'entityId',
+               'action', 'summary', 'previousValue', 'newValue', 'timestamp'
+             ]) &&
+             data.id == auditId &&
+             data.tripId == tripId &&
+             isValidMemberId(data.memberId) &&
+             data.entityType in ['expense', 'settlement', 'itinerary', 'budget'] &&
+             isValidString(data.entityId, 1, 128) &&
+             data.action in ['created', 'updated', 'deleted', 'confirmed', 'paid'] &&
+             isValidString(data.summary, 1, 500) &&
+             isValidOptionalString(data, 'previousValue', 0, 2000) &&
+             isValidOptionalString(data, 'newValue', 0, 2000) &&
+             isValidTimestampOrDate(data.timestamp);
+    }
+
+    function isValidNote(data, tripId, noteId) {
+      return hasRequiredFields([
+               'id', 'tripId', 'title', 'content',
+               'category', 'pinned', 'createdBy', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'tripId', 'title', 'content',
+               'category', 'pinned', 'createdBy', 'updatedAt'
+             ]) &&
+             data.id == noteId &&
+             data.tripId == tripId &&
+             isValidString(data.title, 1, 160) &&
+             isValidString(data.content, 0, 10000) &&
+             data.category in ['General', 'Tickets', 'Stay', 'Food', 'Contacts', 'Safety'] &&
+             data.pinned is bool &&
+             isValidMemberId(data.createdBy) &&
+             isValidTimestampOrDate(data.updatedAt);
+    }
+
+    function isValidChecklistItem(data, tripId, itemId) {
+      return hasRequiredFields([
+               'id', 'tripId', 'title', 'category',
+               'assignedTo', 'completed', 'updatedBy', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'tripId', 'title', 'category',
+               'assignedTo', 'completed', 'updatedBy', 'updatedAt'
+             ]) &&
+             data.id == itemId &&
+             data.tripId == tripId &&
+             isValidString(data.title, 1, 200) &&
+             data.category in ['Documents', 'Clothing', 'Tech', 'Health', 'Beach', 'Group Gear'] &&
+             data.assignedTo in ['abid', 'fardin', 'neha', 'mimma', 'all'] &&
+             data.completed is bool &&
+             isValidMemberId(data.updatedBy) &&
+             isValidTimestampOrDate(data.updatedAt);
+    }
+
+    function isValidGalleryPhoto(data, tripId, photoId) {
+      return hasRequiredFields([
+               'id', 'tripId', 'title', 'caption', 'dayNumber',
+               'location', 'url', 'uploadedBy', 'createdAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'tripId', 'title', 'caption', 'dayNumber',
+               'location', 'url', 'uploadedBy', 'isBundled', 'createdAt'
+             ]) &&
+             data.id == photoId &&
+             data.tripId == tripId &&
+             isValidString(data.title, 1, 160) &&
+             isValidString(data.caption, 0, 1000) &&
+             data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 5 &&
+             isValidString(data.location, 0, 200) &&
+             isValidUrlOrLocalImage(data.url) &&
+             isValidMemberId(data.uploadedBy) &&
+             (!('isBundled' in data) || data.isBundled == null || data.isBundled is bool) &&
+             isValidTimestampOrDate(data.createdAt);
+    }
+
+    function isValidInvite(data) {
+      return hasRequiredFields(['tripId', 'active']) &&
+             hasOnlyAllowedFields(['tripId', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+             isValidString(data.tripId, 1, 128) &&
+             data.active is bool &&
+             isValidOptionalString(data, 'createdBy', 1, 128) &&
+             isValidOptionalTimestampOrDate(data, 'createdAt') &&
+             isValidOptionalTimestampOrDate(data, 'updatedAt');
+    }
+
+    // ===============================================================
+    // Trip Update Authorization Helpers
+    // ===============================================================
+
+    // Existing members may update trip metadata/budget/mapStops/inviteCode,
+    // but may NOT alter id, createdBy, createdAt, or memberUids.
+    function isValidMemberTripUpdate(tripId) {
+      return isAuthenticated() &&
+             request.auth.uid in resource.data.memberUids &&
+             areImmutableFieldsUnchanged(['id', 'createdBy', 'createdAt', 'memberUids']) &&
+             isValidTrip(request.resource.data, tripId);
+    }
+
+    // Self-join requires:
+    //  1. Signed-in user not already in memberUids
+    //  2. Room has < 4 members
+    //  3. Only memberUids and updatedAt are modified
+    //  4. Strictly appends ONLY request.auth.uid (no removals or replacements)
+    //  5. Atomic writeBatch also creates trips/{tripId}/joinReceipts/{uid}
+    //     supplying the active matching inviteCode (prevents joining solely by
+    //     knowing tripId while reading resource.data.inviteCode server-side).
+    function isValidSelfJoin(tripId) {
+      let receiptPath = /databases/$(database)/documents/trips/$(tripId)/joinReceipts/$(request.auth.uid);
+      return isAuthenticated() &&
+             !(request.auth.uid in resource.data.memberUids) &&
+             resource.data.memberUids.size() < 4 &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
+             request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1 &&
+             request.resource.data.memberUids.hasAll(resource.data.memberUids) &&
+             request.auth.uid in request.resource.data.memberUids &&
+             isValidTrip(request.resource.data, tripId) &&
+             !exists(receiptPath) &&
+             existsAfter(receiptPath) &&
+             getAfter(receiptPath).data.inviteCode == resource.data.inviteCode &&
+             hasActiveInviteForTrip(tripId, getAfter(receiptPath).data.inviteCode);
+    }
+
+    function isValidMemberAuthUidUpdate() {
+      let prevUid = resource.data.get('authUid', null);
+      let nextUid = request.resource.data.get('authUid', null);
+      return (prevUid == null && (nextUid == null || nextUid == request.auth.uid)) ||
+             (prevUid != null && nextUid == prevUid);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private Trip Rooms
+    match /trips/{tripId} {
+      // Supports getDoc() and where('memberUids', 'array-contains', uid)
+      allow read: if isAuthenticated() &&
+                     request.auth.uid in resource.data.memberUids;
+
+      // Creator must start as the sole member in memberUids
+      allow create: if isAuthenticated() &&
+                       request.resource.data.memberUids == [request.auth.uid] &&
+                       isValidTrip(request.resource.data, tripId);
+
+      // Update allowed only for existing member edits or verified self-join
+      allow update: if isValidMemberTripUpdate(tripId) || isValidSelfJoin(tripId);
+
+      // Protect against accidental or malicious deletion of the entire trip room
+      allow delete: if false;
+
+      // Atomic join proof receipts (immutable, written only during self-join batch)
+      match /joinReceipts/{uid} {
+        allow read: if isOwner(uid) || isTripMember(tripId);
+        allow create: if isOwner(uid) &&
+                         isValidJoinReceipt(request.resource.data, tripId, uid) &&
+                         exists(tripDocPath(tripId)) &&
+                         !(request.auth.uid in get(tripDocPath(tripId)).data.memberUids) &&
+                         hasActiveInviteForTrip(tripId, request.resource.data.inviteCode) &&
+                         request.resource.data.inviteCode == get(tripDocPath(tripId)).data.inviteCode &&
+                         existsAfter(tripDocPath(tripId)) &&
+                         request.auth.uid in getAfter(tripDocPath(tripId)).data.memberUids;
+        allow update, delete: if false;
+      }
+
+      // Member profiles (fixed set: abid, fardin, neha, mimma)
+      match /members/{memberId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidMember(request.resource.data, memberId) &&
+                         (!('authUid' in request.resource.data) ||
+                          request.resource.data.authUid == null ||
+                          request.resource.data.authUid == request.auth.uid);
+
+        allow update: if isTripMemberOrAfter(tripId) &&
+                         areImmutableFieldsUnchanged(['id', 'role', 'joinedAt']) &&
+                         isValidMember(request.resource.data, memberId) &&
+                         // Claim-once authUid: cannot hijack an already-claimed slot,
+                         // and unclaimed slots can only be bound to request.auth.uid.
+                         isValidMemberAuthUidUpdate();
+
+        allow delete: if false;
+      }
+
+      // Expenses
+      match /expenses/{expenseId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidExpense(request.resource.data, tripId, expenseId);
+
+        allow update: if isTripMember(tripId) &&
+                         areImmutableFieldsUnchanged(['id', 'tripId', 'createdBy', 'createdAt']) &&
+                         isValidExpense(request.resource.data, tripId, expenseId);
+
+        allow delete: if isTripMember(tripId);
+      }
+
+      // Settlements
+      match /settlements/{settlementId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidSettlement(request.resource.data, tripId, settlementId);
+
+        allow update: if isTripMember(tripId) &&
+                         areImmutableFieldsUnchanged(['id', 'tripId', 'payerId', 'receiverId', 'createdAt']) &&
+                         isValidSettlementTransition() &&
+                         isValidSettlement(request.resource.data, tripId, settlementId);
+
+        allow delete: if isTripMember(tripId);
+      }
+
+      // Itinerary events
+      match /itinerary/{eventId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidItineraryEvent(request.resource.data, tripId, eventId);
+
+        allow update: if isTripMember(tripId) &&
+                         areImmutableFieldsUnchanged(['id', 'tripId']) &&
+                         isValidItineraryEvent(request.resource.data, tripId, eventId);
+
+        allow delete: if isTripMember(tripId);
+      }
+
+      // Activity feed (append-only, non-deletable)
+      match /activities/{activityId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidActivityItem(request.resource.data, tripId, activityId);
+
+        allow update, delete: if false;
+      }
+
+      // Audit log (strictly append-only — no updates or deletes)
+      match /auditLog/{auditId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidAuditEntry(request.resource.data, tripId, auditId);
+
+        allow update, delete: if false;
+      }
+
+      // Shared trip notes
+      match /notes/{noteId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidNote(request.resource.data, tripId, noteId);
+
+        allow update: if isTripMember(tripId) &&
+                         areImmutableFieldsUnchanged(['id', 'tripId', 'createdBy']) &&
+                         isValidNote(request.resource.data, tripId, noteId);
+
+        allow delete: if isTripMember(tripId);
+      }
+
+      // Packing checklist items
+      match /checklist/{itemId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidChecklistItem(request.resource.data, tripId, itemId);
+
+        allow update: if isTripMember(tripId) &&
+                         areImmutableFieldsUnchanged(['id', 'tripId']) &&
+                         isValidChecklistItem(request.resource.data, tripId, itemId);
+
+        allow delete: if isTripMember(tripId);
+      }
+
+      // Gallery photo metadata
+      match /gallery/{photoId} {
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMemberOrAfter(tripId) &&
+                         isValidGalleryPhoto(request.resource.data, tripId, photoId);
+
+        allow update: if isTripMember(tripId) &&
+                         areImmutableFieldsUnchanged(['id', 'tripId', 'uploadedBy', 'createdAt']) &&
+                         isValidGalleryPhoto(request.resource.data, tripId, photoId);
+
+        allow delete: if isTripMember(tripId);
+      }
+    }
+
+    // Invite code lookup documents: { tripId, active }
+    // Signed-in users may look up a specific code (get), but NEVER list/enumerate.
+    match /invites/{inviteCode} {
+      allow get: if isAuthenticated() && isValidInviteCodeFormat(inviteCode);
+      allow list: if false;
+
+      allow create: if isAuthenticated() &&
+                       isValidInviteCodeFormat(inviteCode) &&
+                       isValidInvite(request.resource.data) &&
+                       isTripMemberOrAfter(request.resource.data.tripId) &&
+                       existsAfter(tripDocPath(request.resource.data.tripId)) &&
+                       getAfter(tripDocPath(request.resource.data.tripId)).data.inviteCode == inviteCode;
+
+      allow update: if isAuthenticated() &&
+                       isValidInvite(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['tripId', 'createdBy', 'createdAt']) &&
+                       isTripMember(resource.data.tripId);
+
+      allow delete: if isAuthenticated() &&
+                       isTripMember(resource.data.tripId);
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
