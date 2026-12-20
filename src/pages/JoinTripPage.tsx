@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Check, Cloud, Copy, KeyRound, LogIn, LogOut, Plus, ShieldCheck, Users } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import { Avatar } from '../components/ui/Avatar';
@@ -123,7 +123,7 @@ export function JoinTripPage() {
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display text-lg font-bold text-white">
+                <h2 className="font-display text-lg font-bold text-[#18211E]">
                   প্রাইভেট ট্রিপ রুম অ্যাক্সেস
                 </h2>
                 <Badge tone={syncMode === 'cloud' ? 'emerald' : 'cyan'}>
@@ -147,7 +147,7 @@ export function JoinTripPage() {
             </div>
             <button
               onClick={copyInvite}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] hover:bg-white/[0.12] px-3.5 py-3 text-xs font-semibold text-white cursor-pointer transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] hover:bg-white/[0.12] px-3.5 py-3 text-xs font-semibold text-[#18211E] cursor-pointer transition"
             >
               {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
               {copied ? 'কপি হয়েছে' : 'লিংক কপি'}
@@ -161,7 +161,7 @@ export function JoinTripPage() {
         <form onSubmit={handleJoin} className="glass-card rounded-3xl p-5 space-y-5">
           <div className="flex items-center gap-2.5">
             <Users className="h-5 w-5 text-cyan-300" />
-            <h3 className="font-display text-base font-bold text-white">Join Trip Room</h3>
+            <h3 className="font-display text-base font-bold text-[#18211E]">Join Trip Room</h3>
           </div>
 
           <div>
@@ -171,7 +171,7 @@ export function JoinTripPage() {
               value={inviteInput}
               onChange={(e) => setInviteInput(e.target.value.toUpperCase())}
               placeholder="TM4-COXS"
-              className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-4 py-3 font-mono text-sm tracking-widest text-white focus:outline-none focus:border-cyan-400/60"
+              className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-4 py-3 font-mono text-sm tracking-widest text-[#18211E] focus:outline-none focus:border-cyan-400/60"
             />
           </div>
 
@@ -191,7 +191,7 @@ export function JoinTripPage() {
                 >
                   <Avatar member={m} size="md" showOnline />
                   <div className="text-center">
-                    <p className="text-sm font-bold text-white">{bnMemberName(m.id, m.name)}</p>
+                    <p className="text-sm font-bold text-[#18211E]">{bnMemberName(m.id, m.name)}</p>
                     <p className="text-[10px] text-slate-400">{bnMemberTagline(m.id, m.tagline)}</p>
                   </div>
                 </button>
@@ -231,7 +231,7 @@ export function JoinTripPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <KeyRound className="h-5 w-5 text-violet-300" />
-              <h3 className="font-display text-base font-bold text-white">Firebase Authentication</h3>
+              <h3 className="font-display text-base font-bold text-[#18211E]">Firebase Authentication</h3>
             </div>
             {authUser && (
               <button
@@ -251,9 +251,9 @@ export function JoinTripPage() {
                 For security, authentication is never faked with just an invite code. To enable real cross-device sync for Abid, Fardin, Neha &amp; Mimma:
               </p>
               <ol className="list-decimal list-inside space-y-1 text-amber-100/80">
-                <li>Copy <code className="bg-black/30 px-1.5 py-0.5 rounded">.env.example</code> to <code className="bg-black/30 px-1.5 py-0.5 rounded">.env</code>.</li>
+                <li>Copy <code className="bg-[#F8F7F3] px-1.5 py-0.5 rounded">.env.example</code> to <code className="bg-[#F8F7F3] px-1.5 py-0.5 rounded">.env</code>.</li>
                 <li>Add your free Firebase Spark Web app config values.</li>
-                <li>Enable Email/Password (or Google) in Firebase Auth &amp; deploy <code className="bg-black/30 px-1.5 py-0.5 rounded">firestore.rules</code>.</li>
+                <li>Enable Email/Password (or Google) in Firebase Auth &amp; deploy <code className="bg-[#F8F7F3] px-1.5 py-0.5 rounded">firestore.rules</code>.</li>
                 <li>Restart the dev server or rebuild for Hosting.</li>
               </ol>
               <p className="pt-1 text-cyan-200 font-medium">
@@ -264,7 +264,7 @@ export function JoinTripPage() {
             <div className="space-y-4">
               <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-4">
                 <p className="text-xs text-emerald-300 font-semibold">Authenticated User</p>
-                <p className="mt-1 text-sm font-bold text-white">{authUser.displayName || authUser.email}</p>
+                <p className="mt-1 text-sm font-bold text-[#18211E]">{authUser.displayName || authUser.email}</p>
                 <p className="font-mono text-[11px] text-slate-400 mt-0.5">UID: {authUser.uid}</p>
               </div>
 
@@ -274,7 +274,7 @@ export function JoinTripPage() {
                   type="text"
                   value={roomName}
                   onChange={(e) => setRoomName(e.target.value)}
-                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400/60"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E] focus:outline-none focus:border-cyan-400/60"
                 />
                 <button
                   onClick={handleCreateRoom}
@@ -293,7 +293,7 @@ export function JoinTripPage() {
                   type="button"
                   onClick={() => setAuthTab('signin')}
                   className={`flex-1 rounded-lg py-2 text-xs font-semibold cursor-pointer ${
-                    authTab === 'signin' ? 'bg-violet-500/30 text-white' : 'text-slate-400'
+                    authTab === 'signin' ? 'bg-violet-500/30 text-[#18211E]' : 'text-slate-400'
                   }`}
                 >
                   Sign In
@@ -302,7 +302,7 @@ export function JoinTripPage() {
                   type="button"
                   onClick={() => setAuthTab('signup')}
                   className={`flex-1 rounded-lg py-2 text-xs font-semibold cursor-pointer ${
-                    authTab === 'signup' ? 'bg-violet-500/30 text-white' : 'text-slate-400'
+                    authTab === 'signup' ? 'bg-violet-500/30 text-[#18211E]' : 'text-slate-400'
                   }`}
                 >
                   Create Account
@@ -314,7 +314,7 @@ export function JoinTripPage() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Your Name (e.g., Abid)"
-                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E]"
                 />
               )}
               <input
@@ -323,7 +323,7 @@ export function JoinTripPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email address"
-                className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+                className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E]"
               />
               <input
                 type="password"
@@ -332,7 +332,7 @@ export function JoinTripPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password (min 6 chars)"
-                className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+                className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E]"
               />
               <button
                 type="submit"
@@ -346,7 +346,7 @@ export function JoinTripPage() {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={busy}
-                className="w-full rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.1] py-2.5 text-xs font-semibold text-white cursor-pointer"
+                className="w-full rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.1] py-2.5 text-xs font-semibold text-[#18211E] cursor-pointer"
               >
                 Continue with Google
               </button>

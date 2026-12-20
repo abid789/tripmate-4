@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import {
   Calendar,
   Check,
@@ -124,10 +124,10 @@ export function SettingsPage() {
       <div className="glass-card rounded-3xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Calendar className="h-5 w-5 text-cyan-300" />
-          <h2 className="font-display text-lg font-bold text-white">ট্যুরের বিবরণ ও তারিখ</h2>
+          <h2 className="font-display text-lg font-bold text-[#18211E]">ট্যুরের বিবরণ ও তারিখ</h2>
         </div>
         <p className="text-xs text-slate-400">
-          ভ্রমণের দিনগুলো <strong className="text-white">২১শে–২৫শে</strong> থাকবে। মাস বা বছর বদলালে সব খরচের তারিখ আপডেট হয়ে যাবে।
+          ভ্রমণের দিনগুলো <strong className="text-[#18211E]">২১শে–২৫শে</strong> থাকবে। মাস বা বছর বদলালে সব খরচের তারিখ আপডেট হয়ে যাবে।
         </p>
 
         <div className="grid sm:grid-cols-3 gap-3">
@@ -136,7 +136,7 @@ export function SettingsPage() {
             <input
               value={tripName}
               onChange={(e) => setTripName(e.target.value)}
-              className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+              className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E]"
             />
           </div>
           <div>
@@ -144,7 +144,7 @@ export function SettingsPage() {
             <select
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2.5 text-sm text-[#18211E]"
             >
               {MONTH_NAMES.map((name, idx) => (
                 <option key={name} value={idx + 1}>{name}</option>
@@ -156,7 +156,7 @@ export function SettingsPage() {
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2.5 text-sm text-[#18211E]"
             >
               {[2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
                 <option key={y} value={y}>{y}</option>
@@ -180,7 +180,7 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             {isOnline ? <Wifi className="h-5 w-5 text-emerald-400" /> : <WifiOff className="h-5 w-5 text-amber-400" />}
-            <h3 className="font-display text-base font-bold text-white">সিঙ্ক ও অফলাইন কিউ</h3>
+            <h3 className="font-display text-base font-bold text-[#18211E]">সিঙ্ক ও অফলাইন কিউ</h3>
           </div>
           <div className="flex items-center gap-2">
             <Badge tone={syncMode === 'cloud' ? 'emerald' : 'cyan'}>
@@ -193,7 +193,7 @@ export function SettingsPage() {
         <div className="grid sm:grid-cols-3 gap-3 text-xs">
           <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5">
             <p className="text-slate-400">সর্বশেষ সিঙ্ক</p>
-            <p className="mt-1 font-mono text-sm font-bold text-white">{formatClockTime(lastSyncedAt)}</p>
+            <p className="mt-1 font-mono text-sm font-bold text-[#18211E]">{formatClockTime(lastSyncedAt)}</p>
           </div>
           <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5">
             <p className="text-slate-400">অপেক্ষমান পরিবর্তন</p>
@@ -206,7 +206,7 @@ export function SettingsPage() {
               <p className="text-slate-400">রুম ইনভাইট কোড</p>
               <p className="mt-1 font-mono text-sm font-bold text-cyan-300">{state.trip.inviteCode}</p>
             </div>
-            <button onClick={copyInvite} className="p-2 rounded-lg bg-white/10 text-white cursor-pointer" title="লিংক কপি করুন">
+            <button onClick={copyInvite} className="p-2 rounded-lg bg-white/10 text-[#18211E] cursor-pointer" title="লিংক কপি করুন">
               {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
             </button>
           </div>
@@ -233,7 +233,7 @@ export function SettingsPage() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Cloud className="h-5 w-5 text-emerald-300" />
-            <h3 className="font-display text-base font-bold text-white">Supabase রিয়েল-টাইম ক্লাউড সিঙ্ক</h3>
+            <h3 className="font-display text-base font-bold text-[#18211E]">Supabase রিয়েল-টাইম ক্লাউড সিঙ্ক</h3>
           </div>
           <Badge tone={isCloudConfigured ? 'emerald' : 'amber'}>
             {isCloudConfigured ? 'যুক্ত আছে ✓' : 'সেটআপ বাকি'}
@@ -251,7 +251,7 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Smartphone className="h-5 w-5 text-cyan-300" />
-            <h3 className="font-display text-base font-bold text-white">অ্যাপ ইনস্টল ও অটো-আপডেট</h3>
+            <h3 className="font-display text-base font-bold text-[#18211E]">অ্যাপ ইনস্টল ও অটো-আপডেট</h3>
           </div>
           <button
             onClick={checkForUpdate}
@@ -268,11 +268,11 @@ export function SettingsPage() {
         <InstallAppBanner compact />
         <div className="grid sm:grid-cols-2 gap-3 text-xs text-slate-300">
           <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5 space-y-1">
-            <p className="font-bold text-white">অ্যান্ড্রয়েড (Chrome / Edge)</p>
+            <p className="font-bold text-[#18211E]">অ্যান্ড্রয়েড (Chrome / Edge)</p>
             <p>মেনু (⋮) → <strong>“Install app”</strong> বা <strong>“Add to Home screen”</strong> চাপুন।</p>
           </div>
           <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5 space-y-1">
-            <p className="font-bold text-white">আইফোন (Safari)</p>
+            <p className="font-bold text-[#18211E]">আইফোন (Safari)</p>
             <p><strong>Share</strong> (□↑) → <strong>“Add to Home Screen”</strong> → Add চাপুন।</p>
           </div>
         </div>
@@ -283,7 +283,7 @@ export function SettingsPage() {
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5 text-slate-300" />
           <div>
-            <h3 className="font-display text-base font-bold text-white">রিপোর্ট, ব্যাকআপ ও রিসেট</h3>
+            <h3 className="font-display text-base font-bold text-[#18211E]">রিপোর্ট, ব্যাকআপ ও রিসেট</h3>
             <p className="text-xs text-slate-400">CSV/PDF ডাউনলোড বা JSON ব্যাকআপ শেয়ার করুন</p>
           </div>
         </div>
@@ -311,14 +311,14 @@ export function SettingsPage() {
           </button>
           <button
             onClick={() => exportExpensesCSV(state.trip, state.expenses, state.members)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] px-3.5 py-2 text-xs font-semibold text-[#18211E] cursor-pointer"
           >
             <FileSpreadsheet className="h-3.5 w-3.5 text-cyan-300" />
             CSV
           </button>
           <button
             onClick={() => exportTripReportPDF(state.trip, state.expenses, state.members, summary)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] px-3.5 py-2 text-xs font-semibold text-[#18211E] cursor-pointer"
           >
             <Download className="h-3.5 w-3.5 text-violet-300" />
             PDF

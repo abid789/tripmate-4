@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, Info, Users, X, Trash2 } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
@@ -232,7 +232,7 @@ export function ExpenseModal() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeExpenseModal}
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#18211E]/35 backdrop-blur-[2px]"
           />
 
           <motion.form
@@ -241,12 +241,12 @@ export function ExpenseModal() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full sm:max-w-xl glass-card rounded-t-3xl sm:rounded-3xl border border-white/15 max-h-[92vh] flex flex-col overflow-hidden"
+            className="tm-editorial-scope relative w-full sm:max-w-xl bg-white rounded-t-2xl sm:rounded-2xl border border-[#E4E2DA] max-h-[92vh] flex flex-col overflow-hidden shadow-2xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
               <div>
-                <h2 className="font-display text-lg font-bold text-white">
+                <h2 className="font-display text-lg font-bold text-[#18211E]">
                   {editingExpense ? 'খরচ এডিট করুন' : 'নতুন খরচ যোগ করুন'}
                 </h2>
                 <p className="text-xs text-slate-400">
@@ -260,7 +260,7 @@ export function ExpenseModal() {
               <button
                 type="button"
                 onClick={closeExpenseModal}
-                className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-[#18211E] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -302,7 +302,7 @@ export function ExpenseModal() {
                     className={`flex-1 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                       status === 'confirmed'
                         ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/35'
-                        : 'text-slate-400 hover:text-white'
+                        : 'text-[#53605B] hover:text-[#18211E]'
                     }`}
                   >
                     নিশ্চিত আসল
@@ -313,7 +313,7 @@ export function ExpenseModal() {
                     className={`flex-1 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                       status === 'planned'
                         ? 'bg-amber-500/25 text-amber-200 border border-amber-400/35'
-                        : 'text-slate-400 hover:text-white'
+                        : 'text-slate-400 hover:text-[#18211E]'
                     }`}
                   >
                     পরিকল্পিত
@@ -327,7 +327,7 @@ export function ExpenseModal() {
                     className={`flex-1 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                       isShared
                         ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/35'
-                        : 'text-slate-400 hover:text-white'
+                        : 'text-slate-400 hover:text-[#18211E]'
                     }`}
                   >
                     শেয়ার্ড (÷৪)
@@ -338,7 +338,7 @@ export function ExpenseModal() {
                     className={`flex-1 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                       !isShared
                         ? 'bg-pink-500/25 text-pink-200 border border-pink-400/35'
-                        : 'text-slate-400 hover:text-white'
+                        : 'text-slate-400 hover:text-[#18211E]'
                     }`}
                   >
                     ব্যক্তিগত
@@ -354,7 +354,7 @@ export function ExpenseModal() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="যেমন: মেরিন ড্রাইভে চা-নাস্তা"
-                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E] placeholder:text-[#9AA39E] focus:outline-none focus:border-cyan-400/60"
                 />
               </div>
 
@@ -374,7 +374,7 @@ export function ExpenseModal() {
                       value={amountInput}
                       onChange={(e) => setAmountInput(e.target.value)}
                       placeholder="0"
-                      className="w-full rounded-xl bg-white/[0.05] border border-white/12 pl-8 pr-3.5 py-2.5 text-sm tabular-nums-bdt text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
+                      className="w-full rounded-xl bg-white/[0.05] border border-white/12 pl-8 pr-3.5 py-2.5 text-sm tabular-nums-bdt text-[#18211E] placeholder:text-[#9AA39E] focus:outline-none focus:border-cyan-400/60"
                     />
                   </div>
                 </div>
@@ -388,7 +388,7 @@ export function ExpenseModal() {
                       className={`flex-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                         amountBasis === 'group_total'
                           ? 'bg-violet-500/30 text-violet-100 border border-violet-400/35'
-                          : 'text-slate-400 hover:text-white'
+                          : 'text-slate-400 hover:text-[#18211E]'
                       }`}
                     >
                       গ্রুপ মোট
@@ -399,7 +399,7 @@ export function ExpenseModal() {
                       className={`flex-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                         amountBasis === 'per_person'
                           ? 'bg-violet-500/30 text-violet-100 border border-violet-400/35'
-                          : 'text-slate-400 hover:text-white'
+                          : 'text-slate-400 hover:text-[#18211E]'
                       }`}
                     >
                       জনপ্রতি (×৪)
@@ -439,7 +439,7 @@ export function ExpenseModal() {
                   <select
                     value={dayNumber}
                     onChange={(e) => setDayNumber(Number(e.target.value))}
-                    className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400/60"
+                    className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs sm:text-sm text-[#18211E] focus:outline-none focus:border-cyan-400/60"
                   >
                     {[1, 2, 3, 4, 5].map((d) => (
                       <option key={d} value={d}>
@@ -454,7 +454,7 @@ export function ExpenseModal() {
                   <select
                     value={category}
                     onChange={(e) => handleCategoryChange(e.target.value as ExpenseCategory)}
-                    className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400/60"
+                    className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs sm:text-sm text-[#18211E] focus:outline-none focus:border-cyan-400/60"
                   >
                     {ALL_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -469,7 +469,7 @@ export function ExpenseModal() {
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                    className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400/60"
+                    className="w-full rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs sm:text-sm text-[#18211E] focus:outline-none focus:border-cyan-400/60"
                   >
                     {PAYMENT_METHODS.map((pm) => (
                       <option key={pm} value={pm}>
@@ -484,7 +484,7 @@ export function ExpenseModal() {
               {status === 'confirmed' && (
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#18211E]">
                       <Users className="h-4 w-4 text-cyan-300" />
                       <span>কে টাকা দিয়েছেন?</span>
                     </div>
@@ -511,7 +511,7 @@ export function ExpenseModal() {
                           }`}
                         >
                           <Avatar member={m} size="sm" />
-                          <span className="text-[11px] font-semibold text-white">{bnMemberName(m.id, m.name)}</span>
+                          <span className="text-[11px] font-semibold text-[#18211E]">{bnMemberName(m.id, m.name)}</span>
                         </button>
                       ))}
                     </div>
@@ -545,7 +545,7 @@ export function ExpenseModal() {
                                     setPayerAmounts((prev) => ({ ...prev, [m.id]: e.target.value }))
                                   }
                                   placeholder="0"
-                                  className="w-full bg-transparent text-sm tabular-nums-bdt text-white focus:outline-none"
+                                  className="w-full bg-transparent text-sm tabular-nums-bdt text-[#18211E] focus:outline-none"
                                 />
                               </div>
                             </div>
@@ -590,7 +590,7 @@ export function ExpenseModal() {
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder="e.g., Inani Beach"
-                    className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
+                    className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E] placeholder:text-[#9AA39E] focus:outline-none focus:border-cyan-400/60"
                   />
                 </div>
                 <div>
@@ -600,7 +600,7 @@ export function ExpenseModal() {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Optional receipt details"
-                    className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
+                    className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E] placeholder:text-[#9AA39E] focus:outline-none focus:border-cyan-400/60"
                   />
                 </div>
               </div>

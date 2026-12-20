@@ -1,6 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { BedDouble, Bus, Car, Utensils, Waves, Sparkles } from 'lucide-react';
+import { BedDouble, Bus, Car, Receipt, Utensils, Waves } from 'lucide-react';
 import type { Expense } from '../types/tripmate';
 
 export type TravelVisualKind = 'bus' | 'resort' | 'food' | 'auto' | 'beach' | 'other';
@@ -16,12 +15,12 @@ export function getTravelVisualKind(expense: Expense): TravelVisualKind {
 }
 
 const STYLE_MAP: Record<TravelVisualKind, { bg: string; iconColor: string; label: string }> = {
-  bus: { bg: 'from-cyan-500/25 to-blue-600/25 border-cyan-400/35', iconColor: 'text-cyan-300', label: 'বাস' },
-  resort: { bg: 'from-violet-500/25 to-indigo-600/25 border-violet-400/35', iconColor: 'text-violet-300', label: 'রিসোর্ট' },
-  food: { bg: 'from-amber-500/25 to-orange-600/25 border-amber-400/35', iconColor: 'text-amber-300', label: 'খাবার' },
-  auto: { bg: 'from-emerald-500/25 to-teal-600/25 border-emerald-400/35', iconColor: 'text-emerald-300', label: 'অটো' },
-  beach: { bg: 'from-sky-500/25 to-cyan-600/25 border-sky-400/35', iconColor: 'text-sky-300', label: 'ঘোরাঘুরি' },
-  other: { bg: 'from-slate-500/25 to-slate-600/25 border-slate-400/30', iconColor: 'text-slate-300', label: 'খরচ' }
+  bus: { bg: 'bg-[#E8F0EC] border-[#D0DFD7]', iconColor: 'text-[#143D32]', label: 'বাস' },
+  resort: { bg: 'bg-[#EEF1F3] border-[#D7DFE4]', iconColor: 'text-[#2F4858]', label: 'রিসোর্ট' },
+  food: { bg: 'bg-[#FBF3E7] border-[#ECD9BC]', iconColor: 'text-[#9A5B13]', label: 'খাবার' },
+  auto: { bg: 'bg-[#ECF2EF] border-[#D2E0D8]', iconColor: 'text-[#2D6A4F]', label: 'অটো' },
+  beach: { bg: 'bg-[#EBF2F4] border-[#CFE0E5]', iconColor: 'text-[#2D5F6E]', label: 'ঘোরাঘুরি' },
+  other: { bg: 'bg-[#F1F0EA] border-[#E0DDD4]', iconColor: 'text-[#53605B]', label: 'খরচ' }
 };
 
 export function TravelIconBadge({
@@ -36,23 +35,12 @@ export function TravelIconBadge({
 
   const boxClass =
     size === 'lg'
-      ? 'h-14 w-14 rounded-2xl'
+      ? 'h-12 w-12 rounded-xl'
       : size === 'sm'
-      ? 'h-9 w-9 rounded-xl'
-      : 'h-11 w-11 rounded-2xl';
+      ? 'h-8 w-8 rounded-lg'
+      : 'h-10 w-10 rounded-xl';
   const iconClass =
-    size === 'lg' ? 'h-7 w-7' : size === 'sm' ? 'h-4.5 w-4.5' : 'h-5.5 w-5.5';
-
-  const animation =
-    kind === 'bus'
-      ? { x: [-2, 2, -2], transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' as const } }
-      : kind === 'auto'
-      ? { y: [0, -2, 0], x: [-1, 1, -1], transition: { duration: 1.9, repeat: Infinity, ease: 'easeInOut' as const } }
-      : kind === 'food'
-      ? { y: [0, -2.5, 0], scale: [1, 1.04, 1], transition: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' as const } }
-      : kind === 'beach'
-      ? { rotate: [-4, 4, -4], transition: { duration: 3.1, repeat: Infinity, ease: 'easeInOut' as const } }
-      : { scale: [1, 1.05, 1], transition: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' as const } };
+    size === 'lg' ? 'h-6 w-6' : size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
 
   const Icon =
     kind === 'bus'
@@ -65,16 +53,14 @@ export function TravelIconBadge({
       ? Car
       : kind === 'beach'
       ? Waves
-      : Sparkles;
+      : Receipt;
 
   return (
     <div
-      className={`${boxClass} shrink-0 bg-gradient-to-br ${style.bg} border flex items-center justify-center shadow-inner overflow-hidden`}
+      className={`${boxClass} shrink-0 ${style.bg} border flex items-center justify-center`}
       aria-label={style.label}
     >
-      <motion.div animate={animation}>
-        <Icon className={`${iconClass} ${style.iconColor}`} />
-      </motion.div>
+      <Icon className={`${iconClass} ${style.iconColor}`} strokeWidth={1.85} />
     </div>
   );
 }

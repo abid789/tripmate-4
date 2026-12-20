@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+﻿import React, { useCallback, useEffect, useState } from 'react';
 import { Cloud, CloudRain, CloudSun, RefreshCw, Sun, Wind, WifiOff } from 'lucide-react';
 import { formatClockTime } from '../lib/format';
 import { Badge } from '../components/ui/Badge';
@@ -99,7 +99,7 @@ export function WeatherPage() {
     <div className="space-y-5 max-w-5xl mx-auto">
       <div className="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[#18211E] flex items-center gap-2">
             <CloudSun className="h-5 w-5 text-cyan-300" />
             ভ্রমণের গন্তব্যগুলোর আবহাওয়া
           </h2>
@@ -127,7 +127,7 @@ export function WeatherPage() {
       ) : error || !data ? (
         <div className="glass-card rounded-3xl p-8 text-center space-y-2 border border-amber-400/25">
           <WifiOff className="h-8 w-8 text-amber-300 mx-auto" />
-          <p className="font-display text-base font-bold text-white">আবহাওয়ার তথ্য পাওয়া যায়নি</p>
+          <p className="font-display text-base font-bold text-[#18211E]">আবহাওয়ার তথ্য পাওয়া যায়নি</p>
           <p className="text-xs text-slate-300">{error}</p>
         </div>
       ) : (
@@ -138,12 +138,12 @@ export function WeatherPage() {
               <div key={item.spot.id} className="glass-card rounded-3xl p-5 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-display text-lg font-bold text-white">{item.spot.name}</h3>
+                    <h3 className="font-display text-lg font-bold text-[#18211E]">{item.spot.name}</h3>
                     <p className="text-xs text-cyan-200">{info.label}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <WeatherIcon type={info.icon} />
-                    <span className="tabular-nums-bdt text-3xl font-extrabold text-white">
+                    <span className="tabular-nums-bdt text-3xl font-extrabold text-[#18211E]">
                       {item.tempC}°C
                     </span>
                   </div>
@@ -162,7 +162,7 @@ export function WeatherPage() {
                   {item.daily.map((day) => (
                     <div key={day.date} className="rounded-xl bg-white/[0.03] p-2">
                       <p className="text-[10px] text-slate-400 font-mono">{day.date.slice(5)}</p>
-                      <p className="text-xs font-bold text-white mt-0.5">{day.maxC}°</p>
+                      <p className="text-xs font-bold text-[#18211E] mt-0.5">{day.maxC}°</p>
                       <p className="text-[10px] text-slate-400">{day.minC}°</p>
                       <p className="text-[10px] text-sky-300 mt-0.5">{day.rainProb}%</p>
                     </div>

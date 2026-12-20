@@ -1,8 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Compass, ShieldCheck, Smartphone, Sparkles, Users, Wallet, WifiOff } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Cloud, Users, WifiOff } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import { Avatar } from '../components/ui/Avatar';
+import { BrandMark } from '../components/BrandMark';
 import { InstallAppBanner } from '../components/InstallAppBanner';
 import { formatBDT, MONTH_NAMES } from '../lib/format';
 import { bnMemberName, bnMemberTagline } from '../lib/i18nBn';
@@ -12,81 +13,52 @@ export function SplashPage() {
   const monthLabel = MONTH_NAMES[(state.trip.tourMonth - 1 + 12) % 12];
 
   return (
-    <div className="min-h-screen app-ambient-bg text-slate-100 relative overflow-hidden">
-      <div className="absolute inset-x-0 top-0 h-[56vh] overflow-hidden pointer-events-none">
-        <img
-          src={`${import.meta.env.BASE_URL}images/merinja-valley.jpg`}
-          alt="মেঘের উপরে মেরিনজা ভ্যালি"
-          className="h-full w-full object-cover opacity-28 scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#070C17]/50 via-[#070C17]/75 to-[#070C17]" />
-      </div>
-
-      <div className="relative z-10 max-w-6xl mx-auto px-5 py-8 sm:py-12 min-h-screen flex flex-col justify-between">
-        {/* Top brand bar */}
+    <div className="min-h-screen bg-[#F6F5F0] text-[#18211E]">
+      <div className="max-w-5xl mx-auto px-5 py-7 sm:py-10 min-h-screen flex flex-col justify-between gap-8">
+        {/* Clean Minimal Header */}
         <header className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
-              <Compass className="h-6 w-6 text-white" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size="md" />
             <div>
-              <span className="font-display text-xl font-extrabold tracking-tight text-white">
-                ট্রিপমেট <span className="text-cyan-400">৪</span>
+              <span className="font-display text-base font-bold tracking-tight text-[#18211E]">
+                TRIPMATE <span className="text-[#143D32]">4</span>
               </span>
-              <p className="text-[11px] text-slate-300/80 leading-none">
-                ৪ বন্ধুর লাইভ ট্যুর ও হিসাব অ্যাপ
+              <p className="text-[11px] text-[#76827D] leading-none mt-0.5">
+                গ্রুপ ভ্রমণ ও হিসাব ব্যবস্থাপনা
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200 backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5" />
-            {syncMode === 'cloud' ? 'লাইভ ক্লাউড সিঙ্ক চালু' : 'অটো-সিঙ্ক প্রস্তুত'}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C5DDD0] bg-[#EAF3EE] px-2.5 py-1 text-[11px] font-medium text-[#2D6A4F]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2D6A4F]" />
+            {syncMode === 'cloud' ? 'লাইভ সিঙ্ক' : 'প্রস্তুত'}
           </span>
         </header>
 
-        <InstallAppBanner className="mt-4" />
+        <InstallAppBanner />
 
-        {/* Main Hero */}
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center py-6 sm:py-10">
-          <div className="lg:col-span-7 space-y-5">
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45 }}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-cyan-200 backdrop-blur-md"
-            >
-              <span>২১শে–২৫শে {monthLabel} {state.trip.tourYear}</span>
-              <span className="text-slate-500">•</span>
-              <span>ঢাকা → মেরিনজা → কক্সবাজার</span>
-            </motion.div>
+        {/* Main Editorial Split */}
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center py-2">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="space-y-2.5">
+              <p className="text-[12px] font-medium text-[#143D32]">
+                ২১শে–২৫শে {monthLabel} {state.trip.tourYear} · ঢাকা → মেরিনজা → কক্সবাজার
+              </p>
+              <motion.h1
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                className="font-display text-[28px] sm:text-[38px] font-bold tracking-tight leading-[1.16] text-[#18211E]"
+              >
+                আপনার ভ্রমণ, একসাথে।
+              </motion.h1>
+              <p className="text-[14px] sm:text-[15px] text-[#53605B] leading-relaxed max-w-md">
+                শুরু করতে নিজের প্রোফাইল নির্বাচন করুন। একবার বেছে নিলে এই ডিভাইসে সংরক্ষিত থাকবে এবং যেকোনো সময় পরিবর্তন করা যাবে।
+              </p>
+            </div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.08 }}
-              className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-white"
-            >
-              তুমি কে?{' '}
-              <span className="text-gradient">নিজের নাম বেছে নাও</span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.14 }}
-              className="text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed"
-            >
-              নিজের প্রোফাইল সিলেক্ট করে ট্রিপ রুমে ঢোকো! একবার সিলেক্ট করলে এই ফোনে সেভ থাকবে (যেকোনো সময় মেনু থেকে পরিবর্তন করা যাবে)।
-            </motion.p>
-
-            {/* Primary 4-Member Identity Picker */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.18 }}
-              className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl"
-            >
+            {/* 4-Member Identity Grid */}
+            <div className="grid grid-cols-2 gap-2.5 max-w-md">
               {state.members.map((m) => (
                 <button
                   key={m.id}
@@ -94,126 +66,98 @@ export function SplashPage() {
                     setActiveMemberId(m.id);
                     enterApp('home');
                   }}
-                  className="glass-card glass-card-hover group flex flex-col items-center gap-2.5 rounded-3xl border border-white/15 hover:border-cyan-400/60 p-4 cursor-pointer active:scale-[0.97] transition"
+                  className="bg-white border border-[#E4E2DA] hover:border-[#143D32] hover:bg-[#F2F6F4] rounded-xl p-3.5 flex items-center gap-3 text-left transition cursor-pointer active:scale-[0.99]"
                 >
-                  <Avatar member={m} size="lg" showOnline />
-                  <div className="text-center">
-                    <p className="font-display text-base font-extrabold text-white group-hover:text-cyan-200 transition">
+                  <Avatar member={m} size="md" showOnline />
+                  <div className="min-w-0">
+                    <p className="font-display text-[14px] font-semibold text-[#18211E] truncate">
                       {bnMemberName(m.id, m.name)}
                     </p>
-                    <p className="text-[10px] text-slate-400">{bnMemberTagline(m.id, m.tagline)}</p>
+                    <p className="text-[11px] text-[#76827D] truncate">
+                      {bnMemberTagline(m.id, m.tagline)}
+                    </p>
                   </div>
                 </button>
               ))}
-            </motion.div>
+            </div>
 
-            {/* Planned KPIs */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.22 }}
-              className="grid grid-cols-3 gap-3 max-w-lg pt-1"
-            >
-              <div className="glass-card rounded-2xl p-3.5">
-                <p className="text-[11px] text-slate-400 font-semibold">মোট বাজেট</p>
-                <p className="mt-1 tabular-nums-bdt text-lg sm:text-xl font-bold text-white">
+            {/* Quiet Trip Numbers */}
+            <div className="flex items-center gap-6 pt-2 border-t border-[#E4E2DA] max-w-md text-[13px]">
+              <div>
+                <p className="text-[11px] text-[#76827D]">পরিকল্পিত বাজেট</p>
+                <p className="tabular-nums-bdt text-[18px] font-semibold text-[#18211E] mt-0.5">
                   {formatBDT(summary.totalPlannedPoisha)}
                 </p>
               </div>
-              <div className="glass-card rounded-2xl p-3.5">
-                <p className="text-[11px] text-slate-400 font-semibold">জনপ্রতি</p>
-                <p className="mt-1 tabular-nums-bdt text-lg sm:text-xl font-bold text-cyan-300">
+              <div className="h-8 w-px bg-[#E4E2DA]" />
+              <div>
+                <p className="text-[11px] text-[#76827D]">জনপ্রতি (৪ জন)</p>
+                <p className="tabular-nums-bdt text-[18px] font-semibold text-[#143D32] mt-0.5">
                   {formatBDT(summary.plannedPerPersonPoisha)}
                 </p>
               </div>
-              <div className="glass-card rounded-2xl p-3.5">
-                <p className="text-[11px] text-slate-400 font-semibold">সদস্য</p>
-                <p className="mt-1 font-display text-lg sm:text-xl font-bold text-violet-300">৪ জন সমান</p>
-              </div>
-            </motion.div>
+            </div>
 
-            {/* Secondary actions */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.26 }}
-              className="flex flex-wrap items-center gap-3 pt-1"
-            >
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 onClick={() => enterApp('home')}
-                className="gradient-accent-btn inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-xl cursor-pointer transition active:scale-[0.98]"
+                className="tm-btn-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-[14px] font-semibold cursor-pointer"
               >
-                হিসাব শুরু করুন
+                ড্যাশবোর্ডে যান
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
                 onClick={() => enterApp('join')}
-                className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition cursor-pointer"
+                className="tm-btn-secondary inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-medium cursor-pointer"
               >
-                <Users className="h-4 w-4 text-cyan-300" />
-                রুম ও সিঙ্ক সেটিংস
+                <Users className="h-4 w-4 text-[#53605B]" />
+                রুম ও সিঙ্ক
               </button>
-            </motion.div>
+            </div>
           </div>
 
-          {/* Right visual collage of all 4 uploaded destination photos */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.55, delay: 0.15 }}
-            className="lg:col-span-5 grid grid-cols-2 gap-3"
-          >
+          {/* Right Editorial Photography Grid */}
+          <div className="lg:col-span-6 grid grid-cols-2 gap-3">
             {[
-              { src: `${import.meta.env.BASE_URL}images/merinja-valley.jpg`, day: 'দিন ২ · ২২শে', title: 'মেরিনজা ভ্যালি', sub: 'রিসোর্ট ৳৬,০০০' },
-              { src: `${import.meta.env.BASE_URL}images/beach-valley-resort.jpg`, day: 'দিন ৩ · ২৩শে', title: 'বিচ ভ্যালি রিসোর্ট', sub: 'থাকা+খাওয়া ৳৬,৮০০' },
-              { src: `${import.meta.env.BASE_URL}images/hotel-regal-palace.jpg`, day: 'দিন ৪ · ২৪শে', title: 'হোটেল রিগ্যাল পার্ক', sub: 'নাস্তাসহ ৳৫,৫০০' },
-              { src: `${import.meta.env.BASE_URL}images/patuartek-beach.jpg`, day: 'দিন ৫ · ২৫শে', title: 'মেরিন ড্রাইভ ও পাটুয়ারটেক', sub: 'অটো ৳১,০০০ গ্রুপ' }
+              { src: `${import.meta.env.BASE_URL}images/merinja-valley.jpg`, day: 'দিন ২ · ২২শে', title: 'মেরিনজা ভ্যালি' },
+              { src: `${import.meta.env.BASE_URL}images/beach-valley-resort.jpg`, day: 'দিন ৩ · ২৩শে', title: 'বিচ ভ্যালি রিসোর্ট' },
+              { src: `${import.meta.env.BASE_URL}images/hotel-regal-palace.jpg`, day: 'দিন ৪ · ২৪শে', title: 'হোটেল রিগ্যাল পার্ক' },
+              { src: `${import.meta.env.BASE_URL}images/patuartek-beach.jpg`, day: 'দিন ৫ · ২৫শে', title: 'মেরিন ড্রাইভ ও পাটুয়ারটেক' }
             ].map((card, idx) => (
               <div
                 key={card.title}
-                className={`group relative overflow-hidden rounded-3xl border border-white/12 shadow-2xl ${
-                  idx % 2 === 1 ? 'mt-5' : ''
+                className={`overflow-hidden rounded-xl border border-[#E4E2DA] bg-white ${
+                  idx % 2 === 1 ? 'mt-4' : ''
                 }`}
               >
                 <img
                   src={card.src}
                   alt={card.title}
-                  className="h-44 sm:h-48 w-full object-cover transition duration-500 group-hover:scale-105"
+                  className="h-36 sm:h-44 w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#070C17]/95 via-[#070C17]/30 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-3.5">
-                  <span className="inline-block rounded-full bg-cyan-500/25 border border-cyan-400/30 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 backdrop-blur-sm">
-                    {card.day}
-                  </span>
-                  <p className="mt-1.5 font-display text-sm font-bold text-white leading-tight">{card.title}</p>
-                  <p className="text-[11px] text-slate-300">{card.sub}</p>
+                <div className="px-3 py-2.5">
+                  <p className="text-[10px] font-medium text-[#76827D]">{card.day}</p>
+                  <p className="text-[13px] font-semibold text-[#18211E] truncate mt-0.5">{card.title}</p>
                 </div>
               </div>
             ))}
-          </motion.div>
+          </div>
         </div>
 
-        {/* Footer feature highlights */}
-        <footer className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10">
-          {[
-            { icon: Wallet, title: 'সঠিক সমান ভাগ', desc: '৪ জনে নিখুঁত পয়সা হিসাব' },
-            { icon: ShieldCheck, title: 'লাইভ ক্লাউড সিঙ্ক', desc: 'সব ফোনে সাথে সাথে আপডেট' },
-            { icon: WifiOff, title: 'অফলাইন সাপোর্ট', desc: 'নেট এলেই অটো সিঙ্ক' },
-            { icon: Smartphone, title: 'অটো-আপডেট অ্যাপ', desc: 'অ্যাপ খুললেই নতুন ভার্সন' }
-          ].map((f) => {
-            const Icon = f.icon;
-            return (
-              <div key={f.title} className="flex items-start gap-2.5">
-                <div className="rounded-xl bg-white/[0.06] border border-white/10 p-2 shrink-0">
-                  <Icon className="h-4 w-4 text-cyan-300" />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-white">{f.title}</p>
-                  <p className="text-[11px] text-slate-400">{f.desc}</p>
-                </div>
-              </div>
-            );
-          })}
+        {/* Restrained Footer */}
+        <footer className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[#E4E2DA] text-[12px] text-[#53605B]">
+          <div className="flex items-center gap-1.5">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#2D6A4F]" />
+            <span>নিখুঁত সমান ৪ ভাগ হিসাব</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Cloud className="h-3.5 w-3.5 text-[#2D6A4F]" />
+            <span>রিয়েল-টাইম ক্লাউড সিঙ্ক</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <WifiOff className="h-3.5 w-3.5 text-[#53605B]" />
+            <span>অফলাইন সাপোর্ট</span>
+          </div>
         </footer>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BedDouble,
@@ -140,7 +140,7 @@ export function ItineraryPage() {
               onClick={() => setActiveDay(day)}
               className={`shrink-0 rounded-2xl px-3 py-2 text-left transition cursor-pointer ${
                 active
-                  ? 'bg-cyan-500/25 border border-cyan-400/40 text-white'
+                  ? 'bg-cyan-500/25 border border-cyan-400/40 text-[#18211E]'
                   : 'bg-white/[0.04] border border-transparent text-slate-300 hover:bg-white/[0.08]'
               }`}
             >
@@ -180,20 +180,20 @@ export function ItineraryPage() {
                         {formatShortTourDate(state.trip.tourYear, state.trip.tourMonth, day)}
                       </span>
                     </div>
-                    <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-white">
+                    <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-[#18211E]">
                       {meta.title}
                     </h2>
                     <p className="text-xs text-slate-300 mt-0.5">{meta.route}</p>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <div className="rounded-2xl bg-[#070C17]/75 border border-white/12 px-3.5 py-2 backdrop-blur-md">
+                    <div className="rounded-2xl bg-white border border-white/12 px-3.5 py-2 backdrop-blur-md">
                       <p className="text-[10px] uppercase tracking-wider text-slate-400">Planned</p>
-                      <p className="tabular-nums-bdt text-sm font-bold text-white">
+                      <p className="tabular-nums-bdt text-sm font-bold text-[#18211E]">
                         {formatBDT(plannedTotal)}
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-[#070C17]/75 border border-white/12 px-3.5 py-2 backdrop-blur-md">
+                    <div className="rounded-2xl bg-white border border-white/12 px-3.5 py-2 backdrop-blur-md">
                       <p className="text-[10px] uppercase tracking-wider text-slate-400">Actual</p>
                       <p className="tabular-nums-bdt text-sm font-bold text-emerald-300">
                         {formatBDT(actualTotal)}
@@ -242,7 +242,7 @@ export function ItineraryPage() {
                               {evt.transportMode === 'auto' && <Badge tone="violet">Auto</Badge>}
                             </div>
 
-                            <h3 className="mt-1.5 font-display text-sm sm:text-base font-bold text-white">
+                            <h3 className="mt-1.5 font-display text-sm sm:text-base font-bold text-[#18211E]">
                               {evt.title}
                             </h3>
                             <p className="text-xs text-cyan-200/90 font-medium">{evt.subtitle}</p>
@@ -352,7 +352,7 @@ export function ItineraryPage() {
               className="relative w-full sm:max-w-lg glass-card rounded-t-3xl sm:rounded-3xl border border-white/15 p-5 space-y-3.5 safe-pb"
             >
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-lg font-bold text-white">Edit Itinerary Event</h3>
+                <h3 className="font-display text-lg font-bold text-[#18211E]">Edit Itinerary Event</h3>
                 <button
                   type="button"
                   onClick={() => setEditing(null)}
@@ -369,7 +369,7 @@ export function ItineraryPage() {
                     required
                     value={editing.title}
                     onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                    className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-sm text-[#18211E]"
                   />
                 </div>
                 <div>
@@ -377,7 +377,7 @@ export function ItineraryPage() {
                   <input
                     value={editing.startTime}
                     onChange={(e) => setEditing({ ...editing, startTime: e.target.value })}
-                    className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 font-mono text-sm text-white"
+                    className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 font-mono text-sm text-[#18211E]"
                   />
                 </div>
               </div>
@@ -387,7 +387,7 @@ export function ItineraryPage() {
                 <input
                   value={editing.subtitle}
                   onChange={(e) => setEditing({ ...editing, subtitle: e.target.value })}
-                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-sm text-[#18211E]"
                 />
               </div>
 
@@ -396,7 +396,7 @@ export function ItineraryPage() {
                 <input
                   value={editing.location}
                   onChange={(e) => setEditing({ ...editing, location: e.target.value })}
-                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-sm text-[#18211E]"
                 />
               </div>
 
@@ -406,7 +406,7 @@ export function ItineraryPage() {
                   rows={3}
                   value={editing.description}
                   onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-sm text-[#18211E]"
                 />
               </div>
 

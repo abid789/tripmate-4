@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, CheckCircle2, FileText, Paperclip, ScanLine, Trash2, Upload, X } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
@@ -180,7 +180,7 @@ export function ReceiptAttachmentPanel({ expenseId }: { expenseId: string }) {
     <section className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base sm:text-lg font-bold text-[#18211E] flex items-center gap-2">
             <Paperclip className="h-4.5 w-4.5 text-cyan-300" />
             রসিদ, টিকিট ও স্ক্যানার ({attachments.length})
           </h3>
@@ -193,7 +193,7 @@ export function ReceiptAttachmentPanel({ expenseId }: { expenseId: string }) {
           <select
             value={docType}
             onChange={(e) => setDocType(e.target.value as ExpenseAttachment['docType'])}
-            className="rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2 text-xs text-white"
+            className="rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2 text-xs text-[#18211E]"
           >
             <option value="receipt">রসিদ</option>
             <option value="ticket">বাস টিকিট</option>
@@ -255,7 +255,7 @@ export function ReceiptAttachmentPanel({ expenseId }: { expenseId: string }) {
                         </Badge>
                       )}
                     </div>
-                    <p className="mt-1 text-xs font-semibold text-white truncate">{att.fileName}</p>
+                    <p className="mt-1 text-xs font-semibold text-[#18211E] truncate">{att.fileName}</p>
                     <p className="text-[10px] text-slate-400">
                       {bnMemberName(att.uploadedBy)} · {formatRelativeTime(att.createdAt)} · {Math.round(att.sizeBytes / 1024)} KB
                     </p>
@@ -263,8 +263,8 @@ export function ReceiptAttachmentPanel({ expenseId }: { expenseId: string }) {
                 </div>
 
                 {att.ocrSummary && (
-                  <div className="rounded-xl bg-black/25 border border-white/10 p-2 text-[11px] text-slate-300 space-y-0.5">
-                    {att.ocrSummary.merchant && <p>দোকান/সেবা: <strong className="text-white">{att.ocrSummary.merchant}</strong></p>}
+                  <div className="rounded-xl bg-[#F8F7F3] border border-white/10 p-2 text-[11px] text-slate-300 space-y-0.5">
+                    {att.ocrSummary.merchant && <p>দোকান/সেবা: <strong className="text-[#18211E]">{att.ocrSummary.merchant}</strong></p>}
                     {att.ocrSummary.amountText && <p>টাকা: <strong className="text-emerald-300">৳{att.ocrSummary.amountText}</strong></p>}
                     {att.ocrSummary.dateText && <p>তারিখ: {att.ocrSummary.dateText}</p>}
                     {att.ocrSummary.receiptNumber && <p>রসিদ নং: {att.ocrSummary.receiptNumber}</p>}
@@ -320,8 +320,8 @@ export function ReceiptAttachmentPanel({ expenseId }: { expenseId: string }) {
               className="w-full max-w-md glass-card rounded-3xl p-5 space-y-3 border border-cyan-400/30"
             >
               <div className="flex items-center justify-between">
-                <h4 className="font-display text-base font-bold text-white">স্ক্যান তথ্য যাচাই করুন</h4>
-                <button onClick={() => setVerifyTarget(null)} className="text-slate-400 hover:text-white cursor-pointer">
+                <h4 className="font-display text-base font-bold text-[#18211E]">স্ক্যান তথ্য যাচাই করুন</h4>
+                <button onClick={() => setVerifyTarget(null)} className="text-slate-400 hover:text-[#18211E] cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -333,26 +333,26 @@ export function ReceiptAttachmentPanel({ expenseId }: { expenseId: string }) {
                   value={draftOcr.merchant}
                   onChange={(e) => setDraftOcr((p) => ({ ...p, merchant: e.target.value }))}
                   placeholder="দোকান বা সেবার নাম"
-                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-white"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-[#18211E]"
                 />
                 <input
                   value={draftOcr.amountText}
                   onChange={(e) => setDraftOcr((p) => ({ ...p, amountText: e.target.value }))}
                   placeholder="টাকার পরিমাণ"
-                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-white tabular-nums-bdt"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-[#18211E] tabular-nums-bdt"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     value={draftOcr.dateText}
                     onChange={(e) => setDraftOcr((p) => ({ ...p, dateText: e.target.value }))}
                     placeholder="তারিখ"
-                    className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-white"
+                    className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-[#18211E]"
                   />
                   <input
                     value={draftOcr.receiptNumber}
                     onChange={(e) => setDraftOcr((p) => ({ ...p, receiptNumber: e.target.value }))}
                     placeholder="রসিদ নম্বর"
-                    className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-white"
+                    className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-[#18211E]"
                   />
                 </div>
               </div>
@@ -386,7 +386,7 @@ export function ReceiptAttachmentPanel({ expenseId }: { expenseId: string }) {
               {preview.mimeType === 'application/pdf' ? (
                 <div className="p-8 text-center space-y-3">
                   <FileText className="h-12 w-12 text-violet-300 mx-auto" />
-                  <p className="text-sm font-bold text-white">{preview.fileName}</p>
+                  <p className="text-sm font-bold text-[#18211E]">{preview.fileName}</p>
                   <a
                     href={preview.dataUrl}
                     download={preview.fileName}
@@ -400,7 +400,7 @@ export function ReceiptAttachmentPanel({ expenseId }: { expenseId: string }) {
               )}
               <div className="p-3 flex items-center justify-between border-t border-white/10">
                 <span className="text-xs text-slate-300 truncate">{preview.fileName}</span>
-                <button onClick={() => setPreview(null)} className="rounded-lg bg-white/10 p-1.5 text-white cursor-pointer">
+                <button onClick={() => setPreview(null)} className="rounded-lg bg-white/10 p-1.5 text-[#18211E] cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
               </div>

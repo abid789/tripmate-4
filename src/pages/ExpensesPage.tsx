@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -144,8 +144,8 @@ export function ExpensesPage() {
                 onClick={() => setTab(t.id as typeof tab)}
                 className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                   tab === t.id
-                    ? 'bg-cyan-500/25 border border-cyan-400/40 text-white'
-                    : 'bg-white/[0.04] border border-transparent text-slate-400 hover:text-white'
+                    ? 'bg-cyan-500/25 border border-cyan-400/40 text-[#18211E]'
+                    : 'bg-white/[0.04] border border-transparent text-slate-400 hover:text-[#18211E]'
                 }`}
               >
                 {t.label}
@@ -160,7 +160,7 @@ export function ExpensesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="খরচ, জায়গা বা ক্যাটাগরি খুঁজুন..."
-              className="w-full rounded-xl bg-white/[0.05] border border-white/12 pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
+              className="w-full rounded-xl bg-white/[0.05] border border-white/12 pl-9 pr-3 py-2 text-xs text-[#18211E] placeholder:text-[#9AA39E] focus:outline-none focus:border-cyan-400/60"
             />
           </div>
         </div>
@@ -206,7 +206,7 @@ export function ExpensesPage() {
       <div className="space-y-3">
         {filtered.length === 0 ? (
           <div className="glass-card rounded-3xl p-10 text-center space-y-2">
-            <p className="font-display text-base font-bold text-white">কোনো খরচ পাওয়া যায়নি</p>
+            <p className="font-display text-base font-bold text-[#18211E]">কোনো খরচ পাওয়া যায়নি</p>
             <p className="text-xs text-slate-400">ফিল্টার পরিবর্তন করে দেখুন বা নতুন খরচ যোগ করুন।</p>
           </div>
         ) : (
@@ -236,7 +236,7 @@ export function ExpensesPage() {
                     <span className="text-[11px] font-mono text-slate-400">দিন {exp.dayNumber} · {exp.date}</span>
                   </div>
 
-                  <h3 className="font-display text-sm sm:text-base font-bold text-white">
+                  <h3 className="font-display text-sm sm:text-base font-bold text-[#18211E]">
                     {bnExpenseTitle(exp.id, exp.title)}
                   </h3>
 
@@ -266,7 +266,7 @@ export function ExpensesPage() {
                         {paidContribs.map((c) => (
                           <span
                             key={c.id}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 pl-1 pr-2.5 py-0.5 text-[11px] text-white"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 pl-1 pr-2.5 py-0.5 text-[11px] text-[#18211E]"
                           >
                             <Avatar member={getMember(c.memberId)} size="xs" />
                             <span>{bnMemberName(c.memberId)}</span>
@@ -311,7 +311,7 @@ export function ExpensesPage() {
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.07]">
                   <div className="sm:text-right">
-                    <p className="tabular-nums-bdt text-lg sm:text-xl font-bold text-white">
+                    <p className="tabular-nums-bdt text-lg sm:text-xl font-bold text-[#18211E]">
                       {formatBDT(exp.groupTotalPoisha)}
                     </p>
                     {exp.isShared && (

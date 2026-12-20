@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
@@ -478,7 +478,7 @@ export function LudoPage() {
             <Dices className="h-6 w-6 text-slate-950" />
           </div>
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#18211E] tracking-tight flex items-center gap-2">
               🎲 ট্রিপমেট লুডো
               {activeMatch?.gameMode === 'quick' && (
                 <span className="rounded-full bg-amber-400/20 border border-amber-300/40 px-2 py-0.5 text-[10px] font-bold text-amber-200">
@@ -583,7 +583,7 @@ export function LudoPage() {
             </div>
             <div>
               <p className="text-xs font-bold tracking-widest text-amber-300">🏆 বিজয়ী উদযাপন</p>
-              <h3 className="mt-1 font-display text-2xl font-extrabold text-white">
+              <h3 className="mt-1 font-display text-2xl font-extrabold text-[#18211E]">
                 {LUDO_PLAYERS[finishedBannerMatch.winnerId].bnName} জিতে গেছে!
               </h3>
               <p className="text-xs text-slate-300 mt-1">
@@ -605,7 +605,7 @@ export function LudoPage() {
                     className="rounded-2xl bg-white/[0.05] border border-white/10 p-2.5 text-center"
                   >
                     <p className="text-[11px] font-bold text-amber-300">#{idx + 1}</p>
-                    <p className="text-xs font-bold text-white mt-0.5">{LUDO_PLAYERS[mid].bnName}</p>
+                    <p className="text-xs font-bold text-[#18211E] mt-0.5">{LUDO_PLAYERS[mid].bnName}</p>
                     <p className="text-[10px] text-slate-400">
                       ঘরে: {fin}/{finishedBannerMatch.gameState.winTargetTokens}
                     </p>
@@ -629,7 +629,7 @@ export function LudoPage() {
               <button
                 type="button"
                 onClick={() => setFinishedBannerMatch(null)}
-                className="rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] px-4 py-2.5 text-xs font-semibold text-[#18211E] cursor-pointer"
               >
                 লবিতে ফিরুন
               </button>
@@ -669,7 +669,7 @@ export function LudoPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-display text-sm font-bold text-white">👑 ক্লাসিক লুডো</span>
+                      <span className="font-display text-sm font-bold text-[#18211E]">👑 ক্লাসিক লুডো</span>
                       <span className="text-[10px] font-semibold text-cyan-300">৪টি ঘুঁটি ঘরে</span>
                     </div>
                     <p className="text-[11px] text-slate-300 mt-1.5 leading-relaxed">
@@ -688,7 +688,7 @@ export function LudoPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-display text-sm font-bold text-white flex items-center gap-1">
+                      <span className="font-display text-sm font-bold text-[#18211E] flex items-center gap-1">
                         <Zap className="h-3.5 w-3.5 text-amber-300" />
                         দ্রুত লুডো (Quick)
                       </span>
@@ -740,7 +740,7 @@ export function LudoPage() {
                           />
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-white flex items-center justify-center gap-1">
+                          <p className="text-sm font-bold text-[#18211E] flex items-center justify-center gap-1">
                             {meta.bnName}
                             {activeMatch?.hostMemberId === mid && (
                               <Crown className="h-3 w-3 text-amber-300" />
@@ -884,7 +884,7 @@ export function LudoPage() {
                     <Dices className="h-5 w-5 text-white" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm sm:text-base font-extrabold text-white truncate">
+                    <p className="text-sm sm:text-base font-extrabold text-[#18211E] truncate">
                       {isMyTurn ? `🎲 তোমার পালা, ${currentMeta.bnName}!` : `${currentMeta.bnName}-এর অপেক্ষায়…`}
                     </p>
                     <p className="text-[11px] text-slate-300 truncate">
@@ -904,7 +904,7 @@ export function LudoPage() {
                     className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold tabular-nums-bdt ${
                       secondsLeft <= 7
                         ? 'border-rose-400/50 bg-rose-500/20 text-rose-200 animate-pulse'
-                        : 'border-white/15 bg-white/[0.06] text-white'
+                        : 'border-[#E4E2DA] bg-[#F8F7F3] text-[#18211E]'
                     }`}
                   >
                     <Clock className="h-3.5 w-3.5" />
@@ -921,7 +921,7 @@ export function LudoPage() {
                     initial={{ opacity: 0, y: -12, scale: 0.9 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -12, scale: 0.9 }}
-                    className="rounded-2xl border border-violet-400/40 bg-violet-500/20 px-4 py-2 text-center text-sm font-bold text-white flex items-center justify-center gap-2"
+                    className="rounded-2xl border border-violet-400/40 bg-violet-500/20 px-4 py-2 text-center text-sm font-bold text-[#18211E] flex items-center justify-center gap-2"
                   >
                     <span className="text-xl">{floatingEmote.emoji}</span>
                     <span>
@@ -990,7 +990,7 @@ export function LudoPage() {
                         type="button"
                         onClick={() => handleMoveToken(idx)}
                         disabled={busyAction !== null}
-                        className="rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                        className="rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-bold text-[#18211E] cursor-pointer"
                       >
                         ঘুঁটি #{idx + 1} ({pos === -1 ? 'বাড়ি থেকে বের' : `ধাপ ${pos}→${pos + (activeMatch.gameState.diceValue ?? 0)}`})
                       </button>
@@ -1038,7 +1038,7 @@ export function LudoPage() {
                     >
                       <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: meta.hex }} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-white truncate">{meta.bnName}</p>
+                        <p className="text-xs font-bold text-[#18211E] truncate">{meta.bnName}</p>
                         <p className="text-[10px] text-slate-400">
                           ঘরে {fin}/{activeMatch.gameState.winTargetTokens} · কাট {caps}
                         </p>
@@ -1060,7 +1060,7 @@ export function LudoPage() {
       {/* ==================== TAB 2: RULES ==================== */}
       {tab === 'rules' && (
         <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/12 space-y-4 text-xs text-slate-200">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <BookOpen className="h-4.5 w-4.5 text-cyan-300" />
             ক্লাসিক ও দ্রুত লুডো মোডের নিয়মাবলী
           </h3>
@@ -1110,7 +1110,7 @@ export function LudoPage() {
             </table>
           </div>
           <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 space-y-1">
-            <p className="font-bold text-white">নির্ধারিত বোর্ড পজিশন:</p>
+            <p className="font-bold text-[#18211E]">নির্ধারিত বোর্ড পজিশন:</p>
             <p className="text-slate-300">
               🔴 আবিদ (নিচে-ডানে) · 🔵 ফারদিন (উপরে-ডানে) · 🟢 নেহা (উপরে-বামে) · 🟡 মিম্মা (নিচে-বামে)
             </p>
@@ -1121,7 +1121,7 @@ export function LudoPage() {
       {/* ==================== TAB 3: MATCH HISTORY ==================== */}
       {tab === 'history' && (
         <div className="glass-card rounded-3xl p-5 border border-white/12 space-y-3">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <History className="h-4.5 w-4.5 text-cyan-300" />
             সম্পন্ন ম্যাচ হিস্টোরি ({history.length})
           </h3>
@@ -1135,7 +1135,7 @@ export function LudoPage() {
                   className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <div className="space-y-0.5">
-                    <p className="font-bold text-white flex items-center gap-1.5">
+                    <p className="font-bold text-[#18211E] flex items-center gap-1.5">
                       <Crown className="h-3.5 w-3.5 text-amber-300" />
                       বিজয়ী: {m.winnerId ? LUDO_PLAYERS[m.winnerId].bnName : '—'}
                       <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">
@@ -1163,7 +1163,7 @@ export function LudoPage() {
       {/* ==================== TAB 4: STATISTICS ==================== */}
       {tab === 'stats' && (
         <div className="glass-card rounded-3xl p-5 border border-white/12 space-y-3">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <Trophy className="h-4.5 w-4.5 text-amber-300" />
             খেলোয়াড়দের পরিসংখ্যান
           </h3>
@@ -1178,7 +1178,7 @@ export function LudoPage() {
                   <Avatar member={getMemberObj(s.memberId)} size="md" />
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-bold text-white flex items-center gap-1.5">
+                      <p className="text-sm font-bold text-[#18211E] flex items-center gap-1.5">
                         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: meta.hex }} />
                         {meta.bnName}
                       </p>
@@ -1203,7 +1203,7 @@ export function LudoPage() {
       {/* ==================== TAB 5: SETTINGS ==================== */}
       {tab === 'settings' && (
         <div className="glass-card rounded-3xl p-5 border border-white/12 space-y-4">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <Sparkles className="h-4.5 w-4.5 text-violet-300" />
             লুডো সেটিংস (মূল অ্যাপের সেটিংস অপরিবর্তিত থাকে)
           </h3>
@@ -1220,7 +1220,7 @@ export function LudoPage() {
             ).map((opt) => (
               <label
                 key={opt.key}
-                className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-semibold text-white cursor-pointer"
+                className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-semibold text-[#18211E] cursor-pointer"
               >
                 <span>{opt.label}</span>
                 <input
@@ -1241,7 +1241,7 @@ export function LudoPage() {
                   max={120}
                   value={settings.turnTimerClassic}
                   onChange={(e) => updateSettings({ turnTimerClassic: Math.max(15, Math.min(120, Number(e.target.value) || 45)) })}
-                  className="w-full rounded-xl bg-slate-900/70 border border-white/15 px-3 py-2 text-white"
+                  className="w-full rounded-xl bg-[#F8F7F3] border border-white/15 px-3 py-2 text-[#18211E]"
                 />
               </label>
               <label className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs space-y-1">
@@ -1252,7 +1252,7 @@ export function LudoPage() {
                   max={60}
                   value={settings.turnTimerQuick}
                   onChange={(e) => updateSettings({ turnTimerQuick: Math.max(10, Math.min(60, Number(e.target.value) || 20)) })}
-                  className="w-full rounded-xl bg-slate-900/70 border border-white/15 px-3 py-2 text-white"
+                  className="w-full rounded-xl bg-[#F8F7F3] border border-white/15 px-3 py-2 text-[#18211E]"
                 />
               </label>
             </div>

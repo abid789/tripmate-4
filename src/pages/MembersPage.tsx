@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Filter, Receipt, User } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import { ALL_CATEGORIES } from '../lib/finance';
@@ -83,7 +83,7 @@ export function MembersPage() {
               <div className="flex items-center gap-2.5">
                 <Avatar member={m} size="md" showOnline />
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-white truncate">{bnMemberName(m.id, m.name)}</p>
+                  <p className="font-display text-sm font-bold text-[#18211E] truncate">{bnMemberName(m.id, m.name)}</p>
                   <p
                     className={`tabular-nums-bdt text-xs font-semibold ${
                       mb.netBalancePoisha > 0
@@ -117,7 +117,7 @@ export function MembersPage() {
             <Avatar member={member} size="xl" showOnline />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display text-2xl font-extrabold text-white">{bnMemberName(member.id, member.name)}</h2>
+                <h2 className="font-display text-2xl font-extrabold text-[#18211E]">{bnMemberName(member.id, member.name)}</h2>
                 <Badge tone={member.role === 'organizer' ? 'cyan' : 'violet'}>
                   <User className="h-3 w-3" />
                   {member.role === 'organizer' ? 'আয়োজক' : bnMemberTagline(member.id, member.tagline)}
@@ -159,7 +159,7 @@ export function MembersPage() {
         <div className="mt-5 grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
             <p className="text-[11px] text-slate-400">মোট দিয়েছেন (শেয়ার্ড)</p>
-            <p className="mt-1 tabular-nums-bdt text-lg font-bold text-white">{formatBDT(balance.totalPaidPoisha)}</p>
+            <p className="mt-1 tabular-nums-bdt text-lg font-bold text-[#18211E]">{formatBDT(balance.totalPaidPoisha)}</p>
           </div>
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
             <p className="text-[11px] text-slate-400">সমান ভাগ (÷৪)</p>
@@ -192,7 +192,7 @@ export function MembersPage() {
       {/* Settlements pending/completed */}
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <ArrowUpRight className="h-4.5 w-4.5 text-amber-300" />
             বাকি লেনদেন ({pendingSettlements.length})
           </h3>
@@ -215,7 +215,7 @@ export function MembersPage() {
                       ) : (
                         <ArrowDownLeft className="h-4 w-4 text-emerald-300" />
                       )}
-                      <span className="text-white font-semibold">
+                      <span className="text-[#18211E] font-semibold">
                         {isPaying ? `Pay ${getMemberName(t.receiverId)}` : `Receive from ${getMemberName(t.payerId)}`}
                       </span>
                     </div>
@@ -230,7 +230,7 @@ export function MembersPage() {
         </div>
 
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <CheckCircle2 className="h-4.5 w-4.5 text-emerald-300" />
             সম্পন্ন লেনদেন ({completedSettlements.length})
           </h3>
@@ -256,7 +256,7 @@ export function MembersPage() {
       {/* Contribution History with filters */}
       <div className="glass-card rounded-3xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <Receipt className="h-4.5 w-4.5 text-cyan-300" />
             {bnMemberName(member.id, member.name)}-এর খরচের ইতিহাস
           </h3>
@@ -299,7 +299,7 @@ export function MembersPage() {
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-semibold text-white truncate">{bnExpenseTitle(expense.id, expense.title)}</p>
+                    <p className="text-sm font-semibold text-[#18211E] truncate">{bnExpenseTitle(expense.id, expense.title)}</p>
                     <Badge tone={expense.isShared ? 'cyan' : 'pink'}>
                       {expense.isShared ? 'শেয়ার্ড' : 'ব্যক্তিগত'}
                     </Badge>
@@ -320,13 +320,13 @@ export function MembersPage() {
       {/* Personal & Recent Activity */}
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-white">ব্যক্তিগত খরচের ইতিহাস</h3>
+          <h3 className="font-display text-base font-bold text-[#18211E]">ব্যক্তিগত খরচের ইতিহাস</h3>
           {myPersonalExpenses.length === 0 ? (
             <p className="text-xs text-slate-400 py-4">কোনো ব্যক্তিগত খরচ নেই।</p>
           ) : (
             myPersonalExpenses.map((e) => (
               <div key={e.id} className="flex items-center justify-between rounded-2xl bg-pink-500/10 border border-pink-400/20 p-3 text-xs">
-                <span className="text-white font-medium">{e.title}</span>
+                <span className="text-[#18211E] font-medium">{e.title}</span>
                 <span className="tabular-nums-bdt font-bold text-pink-300">{formatBDT(e.groupTotalPoisha)}</span>
               </div>
             ))
@@ -334,7 +334,7 @@ export function MembersPage() {
         </div>
 
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-white">{bnMemberName(member.id, member.name)}-এর সাম্প্রতিক কার্যক্রম</h3>
+          <h3 className="font-display text-base font-bold text-[#18211E]">{bnMemberName(member.id, member.name)}-এর সাম্প্রতিক কার্যক্রম</h3>
           {memberActivity.length === 0 ? (
             <p className="text-xs text-slate-400 py-4">এখনো কোনো কার্যক্রম নেই।</p>
           ) : (

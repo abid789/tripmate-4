@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -95,7 +95,7 @@ export function ExpenseDetailPage() {
   if (!expense || !detail) {
     return (
       <div className="glass-card rounded-3xl p-8 text-center">
-        <p className="text-white font-bold">খরচটি পাওয়া যায়নি।</p>
+        <p className="text-[#18211E] font-bold">খরচটি পাওয়া যায়নি।</p>
         <button onClick={() => setActivePage('home')} className="mt-3 gradient-accent-btn rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer">
           তালিকায় ফিরুন
         </button>
@@ -286,7 +286,7 @@ export function ExpenseDetailPage() {
                 </Badge>
               )}
             </div>
-            <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">
+            <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-[#18211E] leading-tight">
               {titleBn}
             </h2>
             {locationBn && (
@@ -299,7 +299,7 @@ export function ExpenseDetailPage() {
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 sm:p-4">
             <p className="text-[10px] sm:text-[11px] text-slate-400 font-semibold">মোট খরচ</p>
-            <p className="tabular-nums-bdt text-lg sm:text-2xl font-extrabold text-white mt-1">
+            <p className="tabular-nums-bdt text-lg sm:text-2xl font-extrabold text-[#18211E] mt-1">
               {formatBDT(detail.groupTotalPoisha)}
             </p>
           </div>
@@ -318,7 +318,7 @@ export function ExpenseDetailPage() {
         </div>
 
         <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
-          {titleBn}-এর মোট খরচ <strong className="text-white">{formatBDT(detail.groupTotalPoisha)}</strong> চারজনের মধ্যে সমানভাবে ভাগ করা হবে। প্রত্যেকের নিজের অংশ{' '}
+          {titleBn}-এর মোট খরচ <strong className="text-[#18211E]">{formatBDT(detail.groupTotalPoisha)}</strong> চারজনের মধ্যে সমানভাবে ভাগ করা হবে। প্রত্যেকের নিজের অংশ{' '}
           <strong className="text-cyan-300">{formatBDT(detail.equalSharePoisha)}</strong>।
         </p>
 
@@ -352,7 +352,7 @@ export function ExpenseDetailPage() {
               <p className="text-[11px] font-bold text-cyan-300">
                 জমা দিচ্ছেন: {activeName}
               </p>
-              <h3 className="font-display text-base sm:text-lg font-bold text-white">
+              <h3 className="font-display text-base sm:text-lg font-bold text-[#18211E]">
                 তুমি এই খরচের জন্য কত টাকা দিয়েছো?
               </h3>
               <p className="text-xs text-slate-400">
@@ -389,7 +389,7 @@ export function ExpenseDetailPage() {
               setSavedNotice(null);
             }}
             placeholder="এখানে তোমার দেওয়া টাকার পরিমাণ লিখো"
-            className={`w-full rounded-2xl bg-[#070C17]/80 border pl-11 pr-20 py-4 text-xl sm:text-2xl font-extrabold tabular-nums-bdt text-white placeholder:text-sm placeholder:font-normal placeholder:text-slate-500 focus:outline-none focus:ring-2 ${
+            className={`w-full rounded-2xl bg-white border pl-11 pr-20 py-4 text-xl sm:text-2xl font-extrabold tabular-nums-bdt text-[#18211E] placeholder:text-sm placeholder:font-normal placeholder:text-[#9AA39E] focus:outline-none focus:ring-2 ${
               isInvalidInput
                 ? 'border-rose-400/70 focus:border-rose-300 focus:ring-rose-400/20'
                 : 'border-cyan-400/35 focus:border-cyan-300 focus:ring-cyan-400/20'
@@ -420,7 +420,7 @@ export function ExpenseDetailPage() {
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5">
-                <h4 className="font-display text-sm sm:text-base font-extrabold text-white">
+                <h4 className="font-display text-sm sm:text-base font-extrabold text-[#18211E]">
                   {myLiveRefund.deltaPoisha > 0
                     ? 'তুমি অতিরিক্ত টাকা দিয়েছো!'
                     : myLiveRefund.deltaPoisha < 0
@@ -452,15 +452,15 @@ export function ExpenseDetailPage() {
 
             {/* Structured personal summary numbers */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-              <div className="rounded-xl bg-black/25 border border-white/10 px-3 py-2">
+              <div className="rounded-xl bg-[#F8F7F3] border border-white/10 px-3 py-2">
                 <p className="text-[10px] text-slate-400">তোমার নিজের ভাগ</p>
-                <p className="tabular-nums-bdt font-bold text-white">{formatBDT(myLiveRefund.equalSharePoisha)}</p>
+                <p className="tabular-nums-bdt font-bold text-[#18211E]">{formatBDT(myLiveRefund.equalSharePoisha)}</p>
               </div>
-              <div className="rounded-xl bg-black/25 border border-white/10 px-3 py-2">
+              <div className="rounded-xl bg-[#F8F7F3] border border-white/10 px-3 py-2">
                 <p className="text-[10px] text-slate-400">তুমি দিয়েছো</p>
-                <p className="tabular-nums-bdt font-bold text-white">{formatBDT(myLiveRefund.paidPoisha)}</p>
+                <p className="tabular-nums-bdt font-bold text-[#18211E]">{formatBDT(myLiveRefund.paidPoisha)}</p>
               </div>
-              <div className="col-span-2 sm:col-span-1 rounded-xl bg-black/25 border border-white/10 px-3 py-2">
+              <div className="col-span-2 sm:col-span-1 rounded-xl bg-[#F8F7F3] border border-white/10 px-3 py-2">
                 <p className="text-[10px] text-slate-400">
                   {myLiveRefund.deltaPoisha > 0
                     ? 'তোমার ফেরত পাওনা'
@@ -495,7 +495,7 @@ export function ExpenseDetailPage() {
 
             {myLiveRefund.counterparties.length > 0 && (
               <div className="pt-2 border-t border-white/10 space-y-1.5">
-                <p className="text-[11px] font-semibold text-white">
+                <p className="text-[11px] font-semibold text-[#18211E]">
                   {myLiveRefund.deltaPoisha > 0
                     ? 'কার কাছ থেকে কত টাকা পাবে?'
                     : 'সমান ৪ ভাগ করতে যাকে টাকা দেবে:'}{' '}
@@ -511,10 +511,10 @@ export function ExpenseDetailPage() {
                     return (
                       <div
                         key={c.memberId}
-                        className="inline-flex items-center gap-2 rounded-xl bg-black/30 border border-white/12 pl-1.5 pr-3 py-1.5 text-xs"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#F8F7F3] border border-white/12 pl-1.5 pr-3 py-1.5 text-xs"
                       >
                         <Avatar member={cm} size="xs" />
-                        <span className="font-bold text-white">{bnMemberName(c.memberId, cm.name)}</span>
+                        <span className="font-bold text-[#18211E]">{bnMemberName(c.memberId, cm.name)}</span>
                         <span
                           className={`tabular-nums-bdt font-extrabold ${
                             myLiveRefund.deltaPoisha > 0 ? 'text-emerald-300' : 'text-rose-300'
@@ -589,7 +589,7 @@ export function ExpenseDetailPage() {
             {nextExpense && (
               <button
                 onClick={() => openExpenseDetail(nextExpense.id)}
-                className="font-bold underline underline-offset-4 text-white cursor-pointer"
+                className="font-bold underline underline-offset-4 text-[#18211E] cursor-pointer"
               >
                 পরবর্তী খরচ →
               </button>
@@ -606,12 +606,12 @@ export function ExpenseDetailPage() {
       <section className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base sm:text-lg font-bold text-white">
+            <h3 className="font-display text-base sm:text-lg font-bold text-[#18211E]">
               এই খরচে সবার অবদান ({detail.submittedCount}/4)
             </h3>
             <p className="text-xs text-slate-400">
               মোট জমা:{' '}
-              <strong className="tabular-nums-bdt text-white">{formatBDT(detail.submittedSumPoisha)}</strong>{' '}
+              <strong className="tabular-nums-bdt text-[#18211E]">{formatBDT(detail.submittedSumPoisha)}</strong>{' '}
               / <strong className="tabular-nums-bdt text-slate-200">{formatBDT(detail.groupTotalPoisha)}</strong>
             </p>
           </div>
@@ -720,7 +720,7 @@ export function ExpenseDetailPage() {
                     <Avatar member={m} size="md" showOnline />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-display text-sm font-bold text-white">
+                        <p className="font-display text-sm font-bold text-[#18211E]">
                           {mName} {isMe && <span className="text-[11px] text-cyan-300">(তুমি)</span>}
                         </p>
                         <Badge tone={statusTone}>{statusLabel}</Badge>
@@ -737,7 +737,7 @@ export function ExpenseDetailPage() {
                     {isWaiting ? (
                       <span className="text-xs font-semibold text-amber-300/90">—</span>
                     ) : (
-                      <p className="tabular-nums-bdt text-lg font-extrabold text-white">
+                      <p className="tabular-nums-bdt text-lg font-extrabold text-[#18211E]">
                         {formatBDT(entry.amountPoisha ?? 0)}
                       </p>
                     )}
@@ -798,7 +798,7 @@ export function ExpenseDetailPage() {
                           placeholder="টাকা"
                           value={adminAmountInput}
                           onChange={(e) => setAdminAmountInput(e.target.value)}
-                          className="w-28 rounded-lg bg-[#070C17] border border-white/15 px-2.5 py-1 text-xs text-white tabular-nums-bdt"
+                          className="w-28 rounded-lg bg-white border border-white/15 px-2.5 py-1 text-xs text-[#18211E] tabular-nums-bdt"
                         />
                         <button
                           onClick={() => handleAdminSave(m.id)}
@@ -843,7 +843,7 @@ export function ExpenseDetailPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="font-display text-lg font-bold text-white flex items-center gap-2">
+              <h3 className="font-display text-lg font-bold text-[#18211E] flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                 সবার হিসাব সমান করতে যা করতে হবে
               </h3>
@@ -884,7 +884,7 @@ export function ExpenseDetailPage() {
                     </div>
 
                     <div className="flex items-center gap-2.5">
-                      <span className="tabular-nums-bdt text-lg font-extrabold text-white">
+                      <span className="tabular-nums-bdt text-lg font-extrabold text-[#18211E]">
                         {formatBDT(t.amountPoisha)}
                       </span>
                       {record?.status === 'confirmed' ? (
@@ -918,7 +918,7 @@ export function ExpenseDetailPage() {
         <button
           onClick={() => prevExpense && openExpenseDetail(prevExpense.id)}
           disabled={!prevExpense}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-white disabled:opacity-35 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-[#18211E] disabled:opacity-35 cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span className="hidden sm:inline">আগের খরচ</span>

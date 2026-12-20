@@ -3,14 +3,14 @@ import React from 'react';
 type BadgeTone = 'cyan' | 'violet' | 'emerald' | 'rose' | 'amber' | 'slate' | 'blue' | 'pink';
 
 const TONES: Record<BadgeTone, string> = {
-  cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25',
-  violet: 'bg-violet-500/15 text-violet-300 border-violet-400/25',
-  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25',
-  rose: 'bg-rose-500/15 text-rose-300 border-rose-400/25',
-  amber: 'bg-amber-500/15 text-amber-300 border-amber-400/25',
-  slate: 'bg-slate-500/15 text-slate-300 border-slate-400/20',
-  blue: 'bg-blue-500/15 text-blue-300 border-blue-400/25',
-  pink: 'bg-pink-500/15 text-pink-300 border-pink-400/25'
+  cyan: 'bg-[#E8F0EC] text-[#143D32] border-[#C9DBD2]',
+  violet: 'bg-[#EEF1F3] text-[#354B57] border-[#D4DDE2]',
+  emerald: 'bg-[#EAF3EE] text-[#2D6A4F] border-[#C5DDD0]',
+  rose: 'bg-[#F9ECEC] text-[#A93A3A] border-[#E7C6C6]',
+  amber: 'bg-[#FBF3E7] text-[#9A5B13] border-[#EBD5B3]',
+  slate: 'bg-[#F1F0EA] text-[#53605B] border-[#E0DDD4]',
+  blue: 'bg-[#EBF0F4] text-[#2F4858] border-[#CDD8E0]',
+  pink: 'bg-[#F7EEEF] text-[#8E4A53] border-[#E5CFD2]'
 };
 
 export function Badge({
@@ -24,7 +24,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium tracking-wide whitespace-nowrap ${TONES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-normal whitespace-nowrap ${TONES[tone]} ${className}`}
     >
       {children}
     </span>

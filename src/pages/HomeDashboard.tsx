@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+﻿import React, { useMemo } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -121,11 +121,11 @@ export function HomeDashboard() {
                 <Badge tone="amber">Planned Only — ৳0 Paid Yet</Badge>
               )}
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18211E]">
               {state.trip.name}
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              {state.trip.tagline}. Initial budget of <span className="tabular-nums-bdt font-semibold text-white">৳34,500</span> is seeded as planned expenses only — settlement balances update live once members confirm actual payments.
+              {state.trip.tagline}. Initial budget of <span className="tabular-nums-bdt font-semibold text-[#18211E]">৳34,500</span> is seeded as planned expenses only — settlement balances update live once members confirm actual payments.
             </p>
 
             {/* Quick action pills */}
@@ -139,14 +139,14 @@ export function HomeDashboard() {
               </button>
               <button
                 onClick={() => setActivePage('itinerary')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] hover:bg-white/[0.14] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] hover:bg-white/[0.14] px-3.5 py-2 text-xs font-semibold text-[#18211E] cursor-pointer"
               >
                 <CalendarDays className="h-3.5 w-3.5 text-cyan-300" />
                 21–25 Itinerary
               </button>
               <button
                 onClick={() => setActivePage('map')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] hover:bg-white/[0.14] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] hover:bg-white/[0.14] px-3.5 py-2 text-xs font-semibold text-[#18211E] cursor-pointer"
               >
                 <MapPin className="h-3.5 w-3.5 text-violet-300" />
                 Route Map
@@ -212,7 +212,7 @@ export function HomeDashboard() {
             label: 'Total Planned Budget',
             value: formatBDT(summary.totalPlannedPoisha),
             sub: 'Initial 13 planned items',
-            accent: 'text-white',
+            accent: 'text-[#18211E]',
             icon: Wallet,
             iconTone: 'bg-cyan-500/15 text-cyan-300'
           },
@@ -247,7 +247,7 @@ export function HomeDashboard() {
             label: 'Total Contributions Paid',
             value: formatBDT(summary.totalActualContributionsPoisha),
             sub: 'Recorded across all 4 friends',
-            accent: 'text-white',
+            accent: 'text-[#18211E]',
             icon: CheckCircle2,
             iconTone: 'bg-teal-500/15 text-teal-300'
           },
@@ -292,7 +292,7 @@ export function HomeDashboard() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-display text-base sm:text-lg font-bold text-white">Member Balances</h3>
+            <h3 className="font-display text-base sm:text-lg font-bold text-[#18211E]">Member Balances</h3>
             <p className="text-xs text-slate-400">Live net standing from confirmed shared expenses only</p>
           </div>
           <button
@@ -320,7 +320,7 @@ export function HomeDashboard() {
                 <div className="flex items-center gap-2.5">
                   <Avatar member={member} size="md" showOnline />
                   <div className="min-w-0">
-                    <p className="font-display text-sm font-bold text-white truncate">{member.name}</p>
+                    <p className="font-display text-sm font-bold text-[#18211E] truncate">{member.name}</p>
                     <p className="text-[11px] text-slate-400 truncate">
                       Paid {formatBDT(mb.totalPaidPoisha)}
                     </p>
@@ -355,7 +355,7 @@ export function HomeDashboard() {
         <div className="glass-card rounded-3xl p-5 lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-display text-base font-bold text-white">Day-wise Planned vs Actual</h3>
+              <h3 className="font-display text-base font-bold text-[#18211E]">Day-wise Planned vs Actual</h3>
               <p className="text-xs text-slate-400">Tour days 21st–25th (BDT)</p>
             </div>
             <div className="flex items-center gap-3 text-[11px]">
@@ -393,7 +393,7 @@ export function HomeDashboard() {
         {/* Category Donut */}
         <div className="glass-card rounded-3xl p-5 flex flex-col">
           <div className="mb-3">
-            <h3 className="font-display text-base font-bold text-white">Category Breakdown</h3>
+            <h3 className="font-display text-base font-bold text-[#18211E]">Category Breakdown</h3>
             <p className="text-xs text-slate-400">
               {summary.totalConfirmedSharedPoisha > 0 ? 'Confirmed actual mix' : 'Planned budget mix (৳34,500)'}
             </p>
@@ -436,7 +436,7 @@ export function HomeDashboard() {
                   <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
                   {c.name}
                 </span>
-                <span className="tabular-nums-bdt font-semibold text-white">
+                <span className="tabular-nums-bdt font-semibold text-[#18211E]">
                   ৳{c.value.toLocaleString('en-IN')}
                 </span>
               </div>
@@ -450,7 +450,7 @@ export function HomeDashboard() {
         <div className="glass-card rounded-3xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-display text-base font-bold text-white">Member Payment Comparison</h3>
+              <h3 className="font-display text-base font-bold text-[#18211E]">Member Payment Comparison</h3>
               <p className="text-xs text-slate-400">Actual contributions paid vs equal ÷4 share</p>
             </div>
           </div>
@@ -481,7 +481,7 @@ export function HomeDashboard() {
         <div className="glass-card rounded-3xl p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-display text-base font-bold text-white">Recent Activity</h3>
+              <h3 className="font-display text-base font-bold text-[#18211E]">Recent Activity</h3>
               <p className="text-xs text-slate-400">Live feed across all 4 friends</p>
             </div>
             <button
@@ -498,7 +498,7 @@ export function HomeDashboard() {
                 <div key={act.id} className="flex items-start gap-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] p-3">
                   <Avatar member={member} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs sm:text-sm font-medium text-white leading-snug">
+                    <p className="text-xs sm:text-sm font-medium text-[#18211E] leading-snug">
                       <span className="font-bold text-cyan-200">{member.name}</span>{' '}
                       <span className="text-slate-200">{act.action}</span>
                     </p>

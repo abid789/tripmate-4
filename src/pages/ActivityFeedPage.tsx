@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { Activity, Filter } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import type { ActivityItem, MemberId } from '../types/tripmate';
@@ -49,7 +49,7 @@ export function ActivityFeedPage() {
     <div className="space-y-5">
       <div className="glass-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
+          <h2 className="font-display text-lg font-bold text-[#18211E] flex items-center gap-2">
             <Activity className="h-5 w-5 text-cyan-300" />
             লাইভ কার্যক্রম
           </h2>
@@ -110,7 +110,7 @@ export function ActivityFeedPage() {
                 <Avatar member={member} size="md" />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-display text-sm font-bold text-white">{bnMemberName(member.id, member.name)}</span>
+                    <span className="font-display text-sm font-bold text-[#18211E]">{bnMemberName(member.id, member.name)}</span>
                     <span className="text-sm text-slate-200">{act.action}</span>
                     <Badge tone={tone}>{ENTITY_LABEL[act.entityType] ?? act.entityType}</Badge>
                   </div>

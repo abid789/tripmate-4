@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   AlertTriangle,
@@ -342,7 +342,7 @@ export function MapPage() {
       {/* Header Controls */}
       <div className="glass-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
+          <h2 className="font-display text-lg font-bold text-[#18211E] flex items-center gap-2">
             <MapPin className="h-5 w-5 text-cyan-300" />
             ইন্টারেক্টিভ রুট ম্যাপ (OpenStreetMap)
           </h2>
@@ -377,7 +377,7 @@ export function MapPage() {
       <div className="glass-card rounded-3xl p-4 sm:p-5 border border-emerald-400/20 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <h3 className="font-display text-sm sm:text-base font-bold text-[#18211E] flex items-center gap-2">
               <LocateFixed className="h-4.5 w-4.5 text-emerald-400" />
               বন্ধুদের লাইভ লোকেশন শেয়ারিং (ঐচ্ছিক)
               {myLocation && (
@@ -434,7 +434,7 @@ export function MapPage() {
               <button
                 key={loc.memberId}
                 onClick={() => mapRef.current?.flyTo([loc.lat, loc.lng], 14, { duration: 0.6 })}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] border border-white/12 px-3 py-1 text-xs text-white cursor-pointer hover:bg-white/[0.1]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] border border-white/12 px-3 py-1 text-xs text-[#18211E] cursor-pointer hover:bg-white/[0.1]"
               >
                 <span className={`h-2 w-2 rounded-full ${loc.status === 'active' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
                 <strong>{bnMemberName(loc.memberId)}</strong>
@@ -449,7 +449,7 @@ export function MapPage() {
       <div className="grid lg:grid-cols-12 gap-4">
         <div className="lg:col-span-8 glass-card rounded-3xl overflow-hidden border border-white/15 relative">
           <div ref={mapContainerRef} className="h-[420px] sm:h-[520px] w-full" />
-          <div className="absolute bottom-3 left-3 z-[400] rounded-xl bg-[#070C17]/85 backdrop-blur-md border border-white/15 px-3 py-1.5 text-[11px] text-slate-300 flex items-center gap-2">
+          <div className="absolute bottom-3 left-3 z-[400] rounded-xl bg-white backdrop-blur-md border border-white/15 px-3 py-1.5 text-[11px] text-slate-300 flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-amber-400" />
             <span>Unverified resort/hotel lines labeled approximate</span>
           </div>
@@ -480,7 +480,7 @@ export function MapPage() {
                       Stop #{selectedStop.order} · Day {selectedStop.dayNumber}
                     </Badge>
                   )}
-                  <h3 className="font-display text-base font-bold text-white leading-snug">
+                  <h3 className="font-display text-base font-bold text-[#18211E] leading-snug">
                     {selectedStop.name}
                   </h3>
                   <div className="mt-1 flex items-center gap-1.5 flex-wrap">
@@ -536,7 +536,7 @@ export function MapPage() {
                 <div className="rounded-2xl border border-cyan-400/30 bg-cyan-500/10 p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-cyan-200">Update Exact Coordinates</span>
-                    <button onClick={() => setEditingPin(false)} className="text-slate-400 hover:text-white cursor-pointer">
+                    <button onClick={() => setEditingPin(false)} className="text-slate-400 hover:text-[#18211E] cursor-pointer">
                       <X className="h-4 w-4" />
                     </button>
                   </div>
@@ -548,7 +548,7 @@ export function MapPage() {
                         step="0.0001"
                         value={latDraft}
                         onChange={(e) => setLatDraft(e.target.value)}
-                        className="w-full rounded-lg bg-[#070C17] border border-white/15 px-2.5 py-1.5 font-mono text-xs text-white"
+                        className="w-full rounded-lg bg-white border border-white/15 px-2.5 py-1.5 font-mono text-xs text-[#18211E]"
                       />
                     </div>
                     <div>
@@ -558,7 +558,7 @@ export function MapPage() {
                         step="0.0001"
                         value={lngDraft}
                         onChange={(e) => setLngDraft(e.target.value)}
-                        className="w-full rounded-lg bg-[#070C17] border border-white/15 px-2.5 py-1.5 font-mono text-xs text-white"
+                        className="w-full rounded-lg bg-white border border-white/15 px-2.5 py-1.5 font-mono text-xs text-[#18211E]"
                       />
                     </div>
                   </div>
@@ -585,7 +585,7 @@ export function MapPage() {
                       className="w-full flex items-center justify-between gap-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-2 text-left transition cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-white truncate">{exp.title}</p>
+                        <p className="text-xs font-semibold text-[#18211E] truncate">{exp.title}</p>
                         <p className="text-[10px] text-slate-400 capitalize">{exp.status}</p>
                       </div>
                       <span className="tabular-nums-bdt text-xs font-bold text-cyan-300 shrink-0">
@@ -647,7 +647,7 @@ export function MapPage() {
                   </span>
                   <span className="text-xs">{getStopGlyph(stop.type)}</span>
                 </div>
-                <p className="mt-1 text-xs font-bold text-white truncate">{stop.shortLabel}</p>
+                <p className="mt-1 text-xs font-bold text-[#18211E] truncate">{stop.shortLabel}</p>
                 <p className="text-[10px] text-slate-400 truncate mt-0.5">
                   {stop.transportLabel || 'Tour stop'}
                 </p>

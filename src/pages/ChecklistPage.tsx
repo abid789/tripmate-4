@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { CheckCircle2, CheckSquare, Circle, Plus, Trash2 } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import type { ChecklistItem, MemberId } from '../types/tripmate';
@@ -46,7 +46,7 @@ export function ChecklistPage() {
     <div className="space-y-5">
       <div className="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
+          <h2 className="font-display text-lg font-bold text-[#18211E] flex items-center gap-2">
             <CheckSquare className="h-5 w-5 text-cyan-300" />
             শেয়ার্ড প্যাকিং তালিকা
           </h2>
@@ -75,12 +75,12 @@ export function ChecklistPage() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="কী নিতে হবে লিখুন (যেমন: পাওয়ার ব্যাংক, স্যান্ডেল)..."
-          className="sm:col-span-6 rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+          className="sm:col-span-6 rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E]"
         />
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value as ChecklistItem['category'])}
-          className="sm:col-span-2 rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs text-white"
+          className="sm:col-span-2 rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs text-[#18211E]"
         >
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>{CAT_BN[c]}</option>
@@ -89,7 +89,7 @@ export function ChecklistPage() {
         <select
           value={assignedTo}
           onChange={(e) => setAssignedTo(e.target.value as MemberId | 'all')}
-          className="sm:col-span-2 rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs text-white"
+          className="sm:col-span-2 rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2.5 text-xs text-[#18211E]"
         >
           <option value="all">সবার জন্য</option>
           {state.members.map((m) => (
@@ -124,7 +124,7 @@ export function ChecklistPage() {
               )}
             </button>
             <div className="min-w-0 flex-1">
-              <p className={`text-sm font-medium ${item.completed ? 'line-through text-slate-400' : 'text-white'}`}>
+              <p className={`text-sm font-medium ${item.completed ? 'line-through text-slate-400' : 'text-[#18211E]'}`}>
                 {item.title}
               </p>
               <div className="flex items-center gap-2 mt-0.5 flex-wrap">

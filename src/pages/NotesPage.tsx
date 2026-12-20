@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Pin, Plus, StickyNote, Trash2, X } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import type { SharedNote } from '../types/tripmate';
@@ -51,7 +51,7 @@ export function NotesPage() {
     <div className="space-y-5">
       <div className="glass-card rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
+          <h2 className="font-display text-lg font-bold text-[#18211E] flex items-center gap-2">
             <StickyNote className="h-5 w-5 text-cyan-300" />
             শেয়ার্ড ট্যুর নোট
           </h2>
@@ -74,12 +74,12 @@ export function NotesPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="নোটের শিরোনাম..."
-              className="sm:col-span-2 rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+              className="sm:col-span-2 rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E]"
             />
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as SharedNote['category'])}
-              className="rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2.5 text-sm text-white"
+              className="rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2.5 text-sm text-[#18211E]"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>{CAT_BN[c]}</option>
@@ -92,7 +92,7 @@ export function NotesPage() {
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="৪ বন্ধুর জন্য দরকারি তথ্য লিখুন..."
-            className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+            className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E]"
           />
           <div className="flex items-center justify-between">
             <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
@@ -141,7 +141,7 @@ export function NotesPage() {
                   </button>
                 </div>
               </div>
-              <h3 className="font-display text-base font-bold text-white">{note.title}</h3>
+              <h3 className="font-display text-base font-bold text-[#18211E]">{note.title}</h3>
               <p className="text-xs text-slate-300 whitespace-pre-line leading-relaxed">{note.content}</p>
             </div>
             <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-slate-500">

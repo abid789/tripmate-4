@@ -9,27 +9,28 @@ import {
   Cloud,
   CloudOff,
   CloudSun,
-  Compass,
   Dices,
-  Grid,
   Home,
   Image,
+  LogIn,
   MapPin,
+  Menu,
   PieChart,
   Plus,
   Receipt,
   RefreshCw,
   Settings,
   StickyNote,
+  User,
   Users,
   Vote,
   WifiOff,
-  X,
-  LogIn
+  X
 } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
-import type { PageId } from '../types/tripmate';
+import type { NotificationCategory, PageId } from '../types/tripmate';
 import { Avatar } from './ui/Avatar';
+import { BrandMark } from './BrandMark';
 import { formatClockTime, formatRelativeTime } from '../lib/format';
 import { bnMemberName } from '../lib/i18nBn';
 import {
@@ -41,7 +42,6 @@ import {
   saveNotificationPrefs,
   type NotificationPrefs
 } from '../lib/notifications';
-import type { NotificationCategory } from '../types/tripmate';
 
 interface NavItem {
   id: PageId;
@@ -52,26 +52,29 @@ interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'home', label: 'আমার খরচ', shortLabel: 'আমার খরচ', icon: Compass, group: 'primary' },
-  { id: 'progress', label: 'দলের খরচ', shortLabel: 'দলের খরচ', icon: Users, group: 'primary' },
-  { id: 'itinerary', label: 'ভ্রমণ পরিকল্পনা', shortLabel: 'পরিকল্পনা', icon: CalendarDays, group: 'primary' },
-  { id: 'settlement', label: 'চূড়ান্ত হিসাব', shortLabel: 'হিসাব', icon: ArrowLeftRight, group: 'primary' },
+  { id: 'home', label: 'হোম ড্যাশবোর্ড', shortLabel: 'হোম', icon: Home, group: 'primary' },
+  { id: 'expenses', label: 'খরচের খাতা', shortLabel: 'খরচ', icon: Receipt, group: 'primary' },
+  { id: 'activity', label: 'লাইভ কার্যক্রম', shortLabel: 'কার্যক্রম', icon: Activity, group: 'primary' },
+  { id: 'gallery', label: 'ভ্রমণ স্মৃতি', shortLabel: 'স্মৃতি', icon: Image, group: 'primary' },
+  { id: 'members', label: 'সদস্য ও প্রোফাইল', shortLabel: 'প্রোফাইল', icon: User, group: 'primary' },
+
+  { id: 'progress', label: 'দলের অগ্রগতি', shortLabel: 'অগ্রগতি', icon: Users, group: 'finance' },
+  { id: 'settlement', label: 'চূড়ান্ত হিসাব', shortLabel: 'নিষ্পত্তি', icon: ArrowLeftRight, group: 'finance' },
+  { id: 'budget', label: 'বাজেট ও বিশ্লেষণ', shortLabel: 'বাজেট', icon: PieChart, group: 'finance' },
+
+  { id: 'itinerary', label: 'ভ্রমণ পরিকল্পনা', shortLabel: 'পরিকল্পনা', icon: CalendarDays, group: 'plan' },
   { id: 'map', label: 'রুট ম্যাপ ও লোকেশন', shortLabel: 'ম্যাপ', icon: MapPin, group: 'plan' },
-  { id: 'ludo', label: '🎲 TRIPMATE LUDO', shortLabel: 'লুডো', icon: Dices, group: 'plan' },
+  { id: 'ludo', label: 'ট্রিপমেট লুডো', shortLabel: 'লুডো', icon: Dices, group: 'plan' },
   { id: 'polls', label: 'ভোট ও পোল', shortLabel: 'পোল', icon: Vote, group: 'plan' },
   { id: 'weather', label: 'আবহাওয়া', shortLabel: 'আবহাওয়া', icon: CloudSun, group: 'plan' },
-  { id: 'gallery', label: 'ছবি ও ভিডিও', shortLabel: 'গ্যালারি', icon: Image, group: 'plan' },
-  { id: 'activity', label: 'লাইভ কার্যক্রম', shortLabel: 'কার্যক্রম', icon: Activity, group: 'plan' },
-  { id: 'expenses', label: 'সব খরচের খাতা', shortLabel: 'খাতা', icon: Receipt, group: 'finance' },
-  { id: 'members', label: 'সদস্যদের প্রোফাইল', shortLabel: 'সদস্য', icon: Home, group: 'finance' },
-  { id: 'budget', label: 'বাজেট', shortLabel: 'বাজেট', icon: PieChart, group: 'finance' },
   { id: 'notes', label: 'শেয়ার্ড নোট', shortLabel: 'নোট', icon: StickyNote, group: 'plan' },
   { id: 'checklist', label: 'প্যাকিং তালিকা', shortLabel: 'তালিকা', icon: CheckSquare, group: 'plan' },
-  { id: 'join', label: 'রুম ও সিঙ্ক', shortLabel: 'রুম', icon: LogIn, group: 'room' },
+
+  { id: 'join', label: 'ট্রিপ রুম ও সিঙ্ক', shortLabel: 'রুম', icon: LogIn, group: 'room' },
   { id: 'settings', label: 'সেটিংস', shortLabel: 'সেটিংস', icon: Settings, group: 'room' }
 ];
 
-const MOBILE_PRIMARY: PageId[] = ['home', 'progress', 'itinerary', 'settlement'];
+const MOBILE_PRIMARY: PageId[] = ['home', 'expenses', 'activity', 'gallery', 'members'];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
@@ -131,6 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = (id: PageId) => {
     setActivePage(id);
     setMoreOpen(false);
+    setNotifOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -142,19 +146,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const activeName = bnMemberName(activeMember.id, activeMember.name);
 
   return (
-    <div className="min-h-screen app-ambient-bg text-slate-100 flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 xl:w-72 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 glass-nav border-r z-40">
-        <div className="px-5 pt-6 pb-4">
-          <button onClick={() => navigate('home')} className="flex items-center gap-3 text-left group cursor-pointer">
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-violet-600 shadow-lg shadow-cyan-500/20">
-              <Compass className="h-5 w-5 text-white" />
-            </div>
+    <div className="min-h-screen bg-[#F6F5F0] text-[#18211E] flex">
+      {/* Desktop Editorial Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E4E2DA] z-40">
+        <div className="px-5 pt-5 pb-4 border-b border-[#EFECE4]">
+          <button onClick={() => navigate('home')} className="flex items-center gap-2.5 text-left cursor-pointer">
+            <BrandMark size="md" />
             <div>
-              <div className="font-display text-lg font-extrabold tracking-tight text-white">
-                ট্রিপমেট <span className="text-cyan-400">৪</span>
+              <div className="font-display text-[15px] font-bold tracking-tight text-[#18211E] leading-none">
+                TRIPMATE <span className="text-[#143D32]">4</span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-none mt-0.5 truncate max-w-[165px]">
+              <p className="text-[11px] text-[#76827D] mt-1 leading-none">
                 মেরিনজা × কক্সবাজার ২০২৬
               </p>
             </div>
@@ -162,20 +164,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <button
             onClick={() => openAddExpenseModal()}
-            className="mt-5 w-full gradient-accent-btn flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-white transition active:scale-[0.98] cursor-pointer"
+            className="mt-4 w-full tm-btn-primary flex items-center justify-center gap-2 rounded-lg py-2.5 text-[13px] font-semibold cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             নতুন খরচ যোগ করুন
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
           {(['primary', 'finance', 'plan', 'room'] as const).map((grp) => {
             const label =
-              grp === 'primary' ? 'মূল মেনু' : grp === 'finance' ? 'হিসাব ও বাজেট' : grp === 'plan' ? 'ট্যুর ওয়ার্কস্পেস' : 'রুম ও সেটিংস';
+              grp === 'primary'
+                ? 'মূল মেনু'
+                : grp === 'finance'
+                ? 'হিসাব ও বিশ্লেষণ'
+                : grp === 'plan'
+                ? 'ভ্রমণ ও টুলস'
+                : 'রুম ও সেটিংস';
             return (
               <div key={grp}>
-                <p className="px-3 mb-1.5 text-[10px] font-semibold tracking-wider text-slate-500">
+                <p className="px-3 mb-1.5 text-[11px] font-medium text-[#76827D]">
                   {label}
                 </p>
                 <div className="space-y-0.5">
@@ -186,29 +194,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <button
                         key={item.id}
                         onClick={() => navigate(item.id)}
-                        className={`relative w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition cursor-pointer ${
+                        className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition cursor-pointer ${
                           active
-                            ? 'text-white'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+                            ? 'bg-[#E8F0EC] text-[#143D32] font-semibold'
+                            : 'text-[#53605B] hover:bg-[#F6F5F0] hover:text-[#18211E]'
                         }`}
                       >
-                        {active && (
-                          <motion.span
-                            layoutId="desktop-nav-active"
-                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-cyan-500/20 to-violet-500/15 border border-cyan-400/25"
-                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          />
-                        )}
-                        <Icon className={`relative h-4.5 w-4.5 ${active ? 'text-cyan-300' : ''}`} />
-                        <span className="relative truncate">{item.label}</span>
+                        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#143D32]' : 'text-[#76827D]'}`} />
+                        <span className="truncate">{item.label}</span>
                         {item.id === 'expenses' && (
-                          <span className="relative ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
+                          <span className="ml-auto text-[11px] tabular-nums-bdt text-[#76827D]">
                             {state.expenses.length}
-                          </span>
-                        )}
-                        {item.id === 'checklist' && (
-                          <span className="relative ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
-                            {state.checklist.filter((c) => c.completed).length}/{state.checklist.length}
                           </span>
                         )}
                       </button>
@@ -220,57 +216,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Active member switcher + Sync card */}
-        <div className="p-3 border-t border-white/[0.08] space-y-2">
-          <div className="rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium">
-                {!isOnline ? (
-                  <WifiOff className="h-3.5 w-3.5 text-amber-400" />
-                ) : syncMode === 'cloud' ? (
-                  <Cloud className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <CloudOff className="h-3.5 w-3.5 text-cyan-400" />
-                )}
-                <span className={!isOnline ? 'text-amber-300' : syncMode === 'cloud' ? 'text-emerald-300' : 'text-cyan-300'}>
-                  {!isOnline ? 'অফলাইন কিউ' : syncMode === 'cloud' ? 'লাইভ ক্লাউড সিঙ্ক' : 'লোকাল মোড'}
-                </span>
-              </div>
-              {pendingQueue.length > 0 && (
-                <button
-                  onClick={retrySyncQueue}
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300 cursor-pointer"
-                >
-                  <RefreshCw className={`h-2.5 w-2.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                  {pendingQueue.length}
-                </button>
+        {/* Sync Status + Active Member */}
+        <div className="p-3 border-t border-[#EFECE4] space-y-2">
+          <div className="rounded-lg bg-[#F6F5F0] px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-1.5 font-medium">
+              {!isOnline ? (
+                <WifiOff className="h-3.5 w-3.5 text-[#A66316]" />
+              ) : syncMode === 'cloud' ? (
+                <Cloud className="h-3.5 w-3.5 text-[#2D6A4F]" />
+              ) : (
+                <CloudOff className="h-3.5 w-3.5 text-[#53605B]" />
               )}
+              <span className={!isOnline ? 'text-[#A66316]' : syncMode === 'cloud' ? 'text-[#2D6A4F]' : 'text-[#53605B]'}>
+                {!isOnline ? 'অফলাইন কিউ' : syncMode === 'cloud' ? 'লাইভ সিঙ্ক চালু' : 'লোকাল মোড'}
+              </span>
             </div>
-            <p className="mt-1 text-[10px] text-slate-500">
-              সর্বশেষ সিঙ্ক: {formatClockTime(lastSyncedAt)}
-            </p>
+            {pendingQueue.length > 0 && (
+              <button
+                onClick={retrySyncQueue}
+                className="inline-flex items-center gap-1 rounded bg-[#FBF3E7] px-1.5 py-0.5 text-[10px] font-semibold text-[#A66316] cursor-pointer"
+              >
+                <RefreshCw className={`h-2.5 w-2.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                {pendingQueue.length}
+              </button>
+            )}
           </div>
 
           <div className="relative">
             <button
               onClick={() => setMemberMenuOpen((v) => !v)}
-              className="w-full flex items-center gap-2.5 rounded-xl p-2 hover:bg-white/[0.05] transition cursor-pointer"
+              className="w-full flex items-center gap-2.5 rounded-lg p-1.5 hover:bg-[#F6F5F0] transition cursor-pointer"
             >
               <Avatar member={activeMember} size="sm" showOnline />
               <div className="min-w-0 flex-1 text-left">
-                <p className="text-sm font-semibold text-white truncate">{activeName}</p>
-                <p className="text-[11px] text-slate-400 truncate">সক্রিয় প্রোফাইল · পরিবর্তন</p>
+                <p className="text-[13px] font-semibold text-[#18211E] truncate">{activeName}</p>
+                <p className="text-[11px] text-[#76827D] truncate">সর্বশেষ সিঙ্ক: {formatClockTime(lastSyncedAt)}</p>
               </div>
             </button>
             <AnimatePresence>
               {memberMenuOpen && (
                 <motion.div
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 8 }}
-                  className="absolute bottom-full left-0 right-0 mb-2 glass-card rounded-2xl p-2 shadow-2xl border-slate-700/70"
+                  exit={{ opacity: 0, y: 6 }}
+                  className="absolute bottom-full left-0 right-0 mb-2 bg-white border border-[#E4E2DA] rounded-xl p-1.5 shadow-[0_12px_28px_-10px_rgba(24,33,30,0.18)]"
                 >
-                  <p className="px-2 py-1 text-[10px] text-slate-500 font-semibold">
+                  <p className="px-2.5 py-1 text-[10px] font-semibold text-[#76827D]">
                     সদস্য পরিবর্তন করুন
                   </p>
                   {state.members.map((m) => (
@@ -280,15 +271,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         setActiveMemberId(m.id);
                         setMemberMenuOpen(false);
                       }}
-                      className={`w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm transition cursor-pointer ${
-                        m.id === activeMemberId ? 'bg-cyan-500/20 text-white' : 'text-slate-300 hover:bg-white/5'
+                      className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition cursor-pointer ${
+                        m.id === activeMemberId
+                          ? 'bg-[#E8F0EC] text-[#143D32] font-semibold'
+                          : 'text-[#53605B] hover:bg-[#F6F5F0]'
                       }`}
                     >
                       <Avatar member={m} size="xs" />
                       <span>{bnMemberName(m.id, m.name)}</span>
-                      {m.id === activeMemberId && (
-                        <span className="ml-auto h-2 w-2 rounded-full bg-cyan-400" />
-                      )}
                     </button>
                   ))}
                 </motion.div>
@@ -298,100 +288,140 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64 xl:pl-72">
-        {/* Top Bar */}
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+        {/* Compact Professional Top Header */}
         <header className="sticky top-0 z-30 glass-nav border-b safe-pt">
-          <div className="flex h-15 items-center justify-between gap-3 px-4 sm:px-6 max-w-7xl mx-auto">
+          <div className="flex h-14 items-center justify-between gap-2.5 px-4 sm:px-6 max-w-6xl mx-auto">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 onClick={() => navigate('home')}
-                className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 shadow-md cursor-pointer"
+                className="lg:hidden cursor-pointer shrink-0"
+                aria-label="হোম"
               >
-                <Compass className="h-4.5 w-4.5 text-white" />
+                <BrandMark size="sm" />
               </button>
               <div className="min-w-0">
-                <h1 className="font-display text-base sm:text-lg font-bold text-white truncate leading-tight">
+                <h1 className="font-display text-[15px] sm:text-[17px] font-semibold text-[#18211E] truncate leading-tight">
                   {pageTitle}
                 </h1>
-                <p className="text-[11px] text-slate-400 truncate hidden sm:block">
-                  ২১শে–২৫শে · মেরিনজা × কক্সবাজার ২০২৬ · ৪ জন বন্ধু
-                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Notifications Bell & Complete In-App Notification Center */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Minimal Sync Status Dot */}
+              <button
+                onClick={() => navigate('settings')}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                  !isOnline || pendingQueue.length > 0
+                    ? 'border-[#EBD5B3] bg-[#FBF3E7] text-[#9A5B13]'
+                    : syncMode === 'cloud'
+                    ? 'border-[#C5DDD0] bg-[#EAF3EE] text-[#2D6A4F]'
+                    : 'border-[#E4E2DA] bg-[#F1F0EA] text-[#53605B]'
+                }`}
+                title="সিঙ্ক অবস্থা"
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    !isOnline || pendingQueue.length > 0
+                      ? 'bg-[#A66316]'
+                      : syncMode === 'cloud'
+                      ? 'bg-[#2D6A4F]'
+                      : 'bg-[#76827D]'
+                  }`}
+                />
+                <span>
+                  {!isOnline
+                    ? 'অফলাইন'
+                    : pendingQueue.length > 0
+                    ? `${pendingQueue.length}`
+                    : syncMode === 'cloud'
+                    ? 'লাইভ'
+                    : 'লোকাল'}
+                </span>
+              </button>
+
+              {/* Notification Center Bell */}
               <div className="relative">
                 <button
                   onClick={() => setNotifOpen((v) => !v)}
-                  className="relative rounded-full border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] p-2 text-slate-200 cursor-pointer"
+                  className="relative rounded-lg border border-[#E4E2DA] bg-white hover:bg-[#F6F5F0] p-2 text-[#53605B] hover:text-[#18211E] cursor-pointer transition"
                   aria-label="নোটিফিকেশন"
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-rose-500 text-[9px] font-bold text-white flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[#A93A3A] text-[9px] font-semibold text-white flex items-center justify-center">
                       {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
                 </button>
+
                 <AnimatePresence>
                   {notifOpen && (
                     <motion.div
-                      initial={{ opacity: 0, y: 8 }}
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 8 }}
-                      className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-w-sm rounded-2xl bg-[#0B1222]/98 backdrop-blur-2xl border border-white/20 p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.85)] z-50 space-y-2.5"
+                      exit={{ opacity: 0, y: 6 }}
+                      className="fixed sm:absolute right-3 sm:right-0 top-15 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-w-sm rounded-xl bg-white border border-[#E4E2DA] p-3.5 shadow-[0_16px_40px_-12px_rgba(24,33,30,0.22)] z-50 space-y-2.5"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EFECE4]">
                         <div>
-                          <p className="text-xs font-bold text-white">নোটিফিকেশন সেন্টার</p>
-                          <p className="text-[10px] text-slate-400">
-                            {unreadCount > 0 ? `${unreadCount}টি অপঠিত আপডেট` : 'সব পড়া হয়েছে'}
+                          <p className="text-[13px] font-semibold text-[#18211E]">নোটিফিকেশন</p>
+                          <p className="text-[11px] text-[#76827D]">
+                            {unreadCount > 0 ? `${unreadCount}টি অপঠিত` : 'সব পড়া হয়েছে'}
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5">
                           {unreadCount > 0 && (
                             <button
                               onClick={() => void markAllNotificationsRead()}
-                              className="rounded-lg bg-cyan-500/15 border border-cyan-400/30 px-2 py-1 text-[10px] font-semibold text-cyan-200 cursor-pointer"
+                              className="rounded-md bg-[#E8F0EC] px-2 py-1 text-[10px] font-semibold text-[#143D32] cursor-pointer"
                             >
                               সব পড়া হয়েছে
                             </button>
                           )}
                           <button
                             onClick={() => setShowNotifPrefs((v) => !v)}
-                            className="rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-2 py-1 text-[10px] font-semibold text-slate-200 cursor-pointer"
+                            className="rounded-md border border-[#E4E2DA] px-2 py-1 text-[10px] font-medium text-[#53605B] hover:bg-[#F6F5F0] cursor-pointer"
                           >
                             {showNotifPrefs ? 'তালিকা' : 'সেটিংস'}
                           </button>
                           <button
                             onClick={() => setNotifOpen(false)}
                             aria-label="বন্ধ করুন"
-                            className="text-slate-400 hover:text-white cursor-pointer"
+                            className="p-1 rounded text-[#76827D] hover:bg-[#F6F5F0] cursor-pointer"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
 
-                      {/* Browser / OS Push Opt-In Bar */}
                       {!showNotifPrefs && browserPerm === 'default' && (
                         <button
                           onClick={async () => {
                             const perm = await requestBrowserNotificationPermission();
                             setBrowserPerm(perm);
                           }}
-                          className="w-full rounded-xl border border-cyan-400/35 bg-cyan-500/12 hover:bg-cyan-500/20 px-3 py-2 text-[11px] font-semibold text-cyan-100 text-left cursor-pointer"
+                          className="w-full rounded-lg border border-[#C9DBD2] bg-[#F2F6F4] hover:bg-[#E8F0EC] px-3 py-2 text-[11px] font-medium text-[#143D32] text-left cursor-pointer"
                         >
-                          🔔 অন্য বন্ধু কিছু আপডেট করলে অ্যালার্ট পেতে চালু করুন
+                          অন্য সদস্য আপডেট করলে অ্যালার্ট পেতে চালু করুন
                         </button>
                       )}
 
                       {showNotifPrefs ? (
                         <div className="space-y-2 py-1 text-[11px]">
-                          <label className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-slate-200 cursor-pointer">
-                            <span>ফোন/ব্রাউজার অ্যালার্ট ({browserPerm === 'granted' ? 'অনুমোদিত' : browserPerm === 'denied' ? 'বন্ধ' : browserPerm === 'unsupported' ? 'সমর্থিত নয়' : 'অনুমতি দিন'})</span>
+                          <label className="flex items-center justify-between rounded-lg bg-[#F6F5F0] px-3 py-2 text-[#18211E] cursor-pointer">
+                            <span>
+                              ফোন/ব্রাউজার অ্যালার্ট (
+                              {browserPerm === 'granted'
+                                ? 'অনুমোদিত'
+                                : browserPerm === 'denied'
+                                ? 'বন্ধ'
+                                : browserPerm === 'unsupported'
+                                ? 'সমর্থিত নয়'
+                                : 'অনুমতি দিন'}
+                              )
+                            </span>
                             <input
                               type="checkbox"
                               checked={notifPrefs.browserAlertsEnabled}
@@ -401,15 +431,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 }
                                 updateNotifPrefs({ browserAlertsEnabled: e.target.checked });
                               }}
-                              className="accent-cyan-400"
+                              className="accent-[#143D32]"
                             />
                           </label>
-                          <p className="text-[10px] font-bold text-slate-400 px-1 pt-1">ক্যাটাগরি পছন্দ:</p>
                           <div className="grid grid-cols-2 gap-1.5">
                             {ALL_NOTIFICATION_CATEGORIES.map((cat) => (
                               <label
                                 key={cat}
-                                className="flex items-center justify-between rounded-xl bg-white/[0.03] border border-white/10 px-2.5 py-1.5 text-slate-200 cursor-pointer"
+                                className="flex items-center justify-between rounded-lg border border-[#E4E2DA] px-2.5 py-1.5 text-[#53605B] cursor-pointer"
                               >
                                 <span>{NOTIFICATION_CATEGORY_LABELS[cat]}</span>
                                 <input
@@ -423,25 +452,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                       }
                                     })
                                   }
-                                  className="accent-cyan-400"
+                                  className="accent-[#143D32]"
                                 />
                               </label>
                             ))}
                           </div>
-                          <p className="text-[10px] text-slate-500 px-1 leading-relaxed">
-                            নোট: অ্যাপ খোলা বা ব্যাকগ্রাউন্ড ট্যাবে থাকলে রিয়েল-টাইম অ্যালার্ট আসে। সম্পূর্ণ বন্ধ অবস্থায় Web Push পেতে VAPID সার্ভার/Edge Function কনফিগারেশন প্রয়োজন।
+                          <p className="text-[10px] text-[#76827D] leading-relaxed">
+                            অ্যাপ খোলা বা ব্যাকগ্রাউন্ড ট্যাবে থাকলে রিয়েল-টাইম অ্যালার্ট আসে। সম্পূর্ণ বন্ধ অবস্থায় Web Push পেতে VAPID সার্ভার/Edge Function প্রয়োজন।
                           </p>
                         </div>
                       ) : (
                         <>
-                          {/* Category filter chips */}
-                          <div className="flex gap-1 overflow-x-auto pb-0.5">
+                          <div className="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">
                             <button
                               onClick={() => setNotifFilter('all')}
-                              className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold cursor-pointer ${
+                              className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium cursor-pointer border ${
                                 notifFilter === 'all'
-                                  ? 'bg-cyan-500/25 text-cyan-100 border border-cyan-400/40'
-                                  : 'bg-white/[0.04] text-slate-400 border border-white/10'
+                                  ? 'bg-[#143D32] text-white border-[#143D32]'
+                                  : 'bg-[#F6F5F0] text-[#53605B] border-[#E4E2DA]'
                               }`}
                             >
                               সব
@@ -450,10 +478,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               <button
                                 key={cat}
                                 onClick={() => setNotifFilter(cat)}
-                                className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold cursor-pointer ${
+                                className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium cursor-pointer border ${
                                   notifFilter === cat
-                                    ? 'bg-cyan-500/25 text-cyan-100 border border-cyan-400/40'
-                                    : 'bg-white/[0.04] text-slate-400 border border-white/10'
+                                    ? 'bg-[#143D32] text-white border-[#143D32]'
+                                    : 'bg-[#F6F5F0] text-[#53605B] border-[#E4E2DA]'
                                 }`}
                               >
                                 {NOTIFICATION_CATEGORY_LABELS[cat]}
@@ -462,13 +490,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           </div>
 
                           {visibleNotifications.length === 0 ? (
-                            <p className="text-[11px] text-slate-400 py-5 text-center">কোনো নোটিফিকেশন নেই।</p>
+                            <p className="text-[12px] text-[#76827D] py-6 text-center">কোনো নোটিফিকেশন নেই।</p>
                           ) : (
-                            <div className="max-h-72 overflow-y-auto space-y-1.5 pr-0.5">
+                            <div className="max-h-72 overflow-y-auto divide-y divide-[#EFECE4]">
                               {visibleNotifications.slice(0, 20).map((n) => {
                                 const isUnread =
                                   n.createdBy !== activeMemberId && !n.readBy.includes(activeMemberId);
                                 const cat = n.category ?? 'reminder';
+                                const actor = state.members.find((m) => m.id === n.createdBy) ?? activeMember;
                                 return (
                                   <button
                                     key={n.id}
@@ -478,24 +507,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                       if (n.targetExpenseId) openExpenseDetail(n.targetExpenseId);
                                       else navigate(n.targetPage);
                                     }}
-                                    className={`w-full text-left rounded-xl border p-2.5 text-[11px] cursor-pointer transition ${
-                                      isUnread
-                                        ? 'bg-cyan-500/12 border-cyan-400/35 hover:bg-cyan-500/20'
-                                        : 'bg-white/[0.03] border-white/[0.07] hover:bg-white/[0.08]'
+                                    className={`w-full text-left py-2.5 px-2 flex items-start gap-2.5 cursor-pointer rounded-lg transition ${
+                                      isUnread ? 'bg-[#F2F6F4]' : 'hover:bg-[#F6F5F0]'
                                     }`}
                                   >
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="text-[9px] font-bold uppercase text-cyan-300">
-                                        {NOTIFICATION_CATEGORY_LABELS[cat]}
-                                      </span>
-                                      <span className="text-[9px] text-slate-400">
-                                        {formatRelativeTime(n.createdAt)}
-                                      </span>
+                                    <Avatar member={actor} size="xs" className="mt-0.5" />
+                                    <div className="min-w-0 flex-1 text-[11px]">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[10px] font-medium text-[#143D32]">
+                                          {NOTIFICATION_CATEGORY_LABELS[cat]}
+                                        </span>
+                                        <span className="text-[10px] text-[#76827D]">
+                                          {formatRelativeTime(n.createdAt)}
+                                        </span>
+                                      </div>
+                                      <p className={`mt-0.5 text-[#18211E] ${isUnread ? 'font-semibold' : 'font-medium'}`}>
+                                        {n.title}
+                                      </p>
+                                      <p className="text-[#53605B] mt-0.5 leading-snug">{n.body}</p>
                                     </div>
-                                    <p className={`mt-0.5 font-bold ${isUnread ? 'text-white' : 'text-slate-200'}`}>
-                                      {n.title}
-                                    </p>
-                                    <p className="text-slate-300 mt-0.5 leading-snug">{n.body}</p>
                                   </button>
                                 );
                               })}
@@ -508,82 +538,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </AnimatePresence>
               </div>
 
-              {/* Sync status badge */}
-              <button
-                onClick={() => navigate('settings')}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
-                  !isOnline || pendingQueue.length > 0
-                    ? 'border-amber-400/35 bg-amber-500/15 text-amber-300'
-                    : syncMode === 'cloud'
-                    ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
-                    : 'border-cyan-400/25 bg-cyan-500/10 text-cyan-300'
-                }`}
-                title="সিঙ্ক অবস্থা ও সেটিংস"
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    !isOnline || pendingQueue.length > 0
-                      ? 'bg-amber-400 animate-pulse'
-                      : syncMode === 'cloud'
-                      ? 'bg-emerald-400'
-                      : 'bg-cyan-400'
-                  }`}
-                />
-                <span>
-                  {!isOnline
-                    ? `অফলাইন (${pendingQueue.length})`
-                    : pendingQueue.length > 0
-                    ? `সিঙ্ক হচ্ছে ${pendingQueue.length}`
-                    : syncMode === 'cloud'
-                    ? 'লাইভ'
-                    : 'লোকাল'}
-                </span>
-              </button>
-
-              {/* Persistent active member badge */}
+              {/* Mobile All-Tools Menu Button */}
               <button
                 onClick={() => setMoreOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] pl-1 pr-2.5 py-1 transition cursor-pointer lg:hidden"
-                aria-label="প্রোফাইল পরিবর্তন বা মেনু খুলুন"
+                className="lg:hidden rounded-lg border border-[#E4E2DA] bg-white hover:bg-[#F6F5F0] p-2 text-[#53605B] cursor-pointer"
+                aria-label="সব মেনু ও প্রোফাইল"
               >
-                <Avatar member={activeMember} size="xs" showOnline />
-                <span className="text-xs font-bold text-white">{activeName}</span>
+                <Menu className="h-4 w-4" />
               </button>
 
-              <div className="hidden lg:inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-500/10 pl-1.5 pr-3 py-1">
+              {/* Desktop Active Member Pill */}
+              <button
+                onClick={() => navigate('members')}
+                className="hidden lg:inline-flex items-center gap-2 rounded-full border border-[#E4E2DA] bg-white hover:bg-[#F6F5F0] pl-1 pr-3 py-1 transition cursor-pointer"
+              >
                 <Avatar member={activeMember} size="xs" showOnline />
-                <span className="text-xs font-bold text-cyan-100">{activeName}</span>
-              </div>
+                <span className="text-[12px] font-semibold text-[#18211E]">{activeName}</span>
+              </button>
             </div>
           </div>
         </header>
 
-        {/* Page body */}
-        <main className="flex-1 px-4 sm:px-6 py-5 pb-28 lg:pb-10 max-w-7xl w-full mx-auto">
+        {/* Page Body */}
+        <main className="flex-1 px-4 sm:px-6 py-5 pb-24 lg:pb-10 max-w-6xl w-full mx-auto tm-editorial-scope">
           {syncMode === 'local' && activePage !== 'settings' && activePage !== 'join' && (
-            <div className="mb-4 max-w-4xl mx-auto rounded-2xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-              <div className="flex items-start gap-2 min-w-0 flex-1">
-                <CloudOff className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
-                <p className="text-amber-100 leading-snug">
-                  <strong className="text-amber-200">লোকাল মোড চলছে:</strong>{' '}
-                  ইন্টারনেট বা ক্লাউড কানেকশন পাওয়া গেলে সাথে সাথে লাইভ সিঙ্ক চালু হবে।
-                </p>
+            <div className="mb-4 rounded-xl border border-[#EBD5B3] bg-[#FBF3E7] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+              <div className="flex items-center gap-2 text-[#9A5B13]">
+                <CloudOff className="h-4 w-4 shrink-0" />
+                <span>লোকাল মোড চলছে — ইন্টারনেট এলে সাথে সাথে লাইভ সিঙ্ক হবে।</span>
               </div>
               <button
                 onClick={() => navigate('settings')}
-                className="shrink-0 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/35 px-2.5 py-1.5 font-semibold text-amber-100 cursor-pointer transition"
+                className="font-semibold text-[#143D32] underline underline-offset-2 cursor-pointer"
               >
-                সেটিংস দেখুন →
+                সেটিংস
               </button>
             </div>
           )}
           <AnimatePresence mode="wait">
             <motion.div
               key={activePage}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.14, ease: 'easeOut' }}
             >
               {children}
             </motion.div>
@@ -591,55 +589,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Floating Action Button */}
-      {(activePage === 'expenses' || activePage === 'itinerary') && (
-        <button
-          onClick={() => openAddExpenseModal()}
-          className="lg:hidden fixed right-4 bottom-22 z-40 gradient-accent-btn h-13 w-13 rounded-full flex items-center justify-center text-white shadow-2xl shadow-cyan-500/35 active:scale-95 transition cursor-pointer"
-          aria-label="নতুন খরচ যোগ করুন"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
-      )}
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed inset-x-0 bottom-0 z-40 glass-nav border-t safe-pb">
-        <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
+      {/* Mobile Primary Bottom Navigation (Home, Expenses, Activity, Memories, Profile) */}
+      <nav className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white/98 backdrop-blur-md border-t border-[#E4E2DA] safe-pb">
+        <div className="grid grid-cols-5 h-15 max-w-lg mx-auto px-1">
           {MOBILE_PRIMARY.map((id) => {
             const item = NAV_ITEMS.find((n) => n.id === id)!;
             const Icon = item.icon;
-            const active = activePage === id;
+            const active =
+              activePage === id || (id === 'expenses' && (activePage === 'expense-detail' || activePage === 'progress'));
             return (
               <button
                 key={id}
                 onClick={() => navigate(id)}
-                className="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer"
+                className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer transition ${
+                  active ? 'text-[#143D32]' : 'text-[#76827D]'
+                }`}
               >
                 {active && (
-                  <motion.span
-                    layoutId="mobile-nav-pill"
-                    className="absolute top-1.5 h-7.5 w-12 rounded-2xl bg-cyan-500/18 border border-cyan-400/30"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  />
+                  <span className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-8 rounded-full bg-[#143D32]" />
                 )}
-                <Icon className={`relative h-5 w-5 -mt-0.5 transition ${active ? 'text-cyan-300' : 'text-slate-400'}`} />
-                <span className={`relative text-[10px] leading-none mt-1 ${active ? 'text-cyan-200' : 'text-slate-400'}`}>{item.shortLabel}</span>
+                <Icon className="h-5 w-5" />
+                <span className={`text-[10px] leading-none ${active ? 'font-semibold' : 'font-medium'}`}>
+                  {item.shortLabel}
+                </span>
               </button>
             );
           })}
-          <button
-            onClick={() => setMoreOpen(true)}
-            className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${
-              !MOBILE_PRIMARY.includes(activePage) ? 'text-violet-300' : 'text-slate-400'
-            }`}
-          >
-            <Grid className="h-5 w-5 -mt-0.5" />
-            <span className="text-[10px] leading-none mt-1">আরো</span>
-          </button>
         </div>
       </nav>
 
-      {/* Mobile Slide-Up More Drawer */}
+      {/* Mobile Slide-Up All-Tools & Profile Switcher Drawer */}
       <AnimatePresence>
         {moreOpen && (
           <div className="lg:hidden fixed inset-0 z-50 flex items-end justify-center">
@@ -648,34 +627,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMoreOpen(false)}
-              className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+              className="fixed inset-0 bg-[#18211E]/35 backdrop-blur-[2px]"
             />
             <motion.div
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="relative w-full max-w-lg glass-card rounded-t-3xl border-t border-white/15 p-5 safe-pb max-h-[85vh] overflow-y-auto"
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="relative w-full max-w-lg bg-white rounded-t-2xl border-t border-[#E4E2DA] p-5 safe-pb max-h-[85vh] overflow-y-auto shadow-2xl"
             >
-              <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-white/20" />
+              <div className="mx-auto mb-3.5 h-1 w-10 rounded-full bg-[#D2CFC5]" />
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="font-display text-lg font-bold text-white">সব পেজ ও প্রোফাইল</h2>
-                  <p className="text-xs text-slate-400">সর্বশেষ সিঙ্ক: {formatClockTime(lastSyncedAt)}</p>
+                  <h2 className="font-display text-[17px] font-semibold text-[#18211E]">সব মেনু ও প্রোফাইল</h2>
+                  <p className="text-[11px] text-[#76827D]">সর্বশেষ সিঙ্ক: {formatClockTime(lastSyncedAt)}</p>
                 </div>
                 <button
                   onClick={() => setMoreOpen(false)}
                   aria-label="মেনু বন্ধ করুন"
-                  className="rounded-xl p-2 bg-white/5 text-slate-300 hover:bg-white/10 cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#53605B] hover:bg-[#F6F5F0] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              {/* Switch active traveler */}
-              <div className="mb-4">
-                <p className="text-[11px] text-slate-500 font-semibold mb-2">
-                  সক্রিয় সদস্য নির্বাচন করুন
+              {/* Switch active member */}
+              <div className="mb-4 pb-4 border-b border-[#EFECE4]">
+                <p className="text-[11px] text-[#76827D] font-medium mb-2">
+                  সক্রিয় সদস্য পরিবর্তন করুন
                 </p>
                 <div className="grid grid-cols-4 gap-2">
                   {state.members.map((m) => (
@@ -685,14 +664,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         setActiveMemberId(m.id);
                         setMoreOpen(false);
                       }}
-                      className={`flex flex-col items-center gap-1 rounded-2xl border p-2 transition cursor-pointer ${
+                      className={`flex flex-col items-center gap-1 rounded-xl border p-2 transition cursor-pointer ${
                         m.id === activeMemberId
-                          ? 'border-cyan-400/50 bg-cyan-500/15'
-                          : 'border-white/10 bg-white/[0.03]'
+                          ? 'border-[#143D32] bg-[#E8F0EC]'
+                          : 'border-[#E4E2DA] bg-[#F8F7F3]'
                       }`}
                     >
                       <Avatar member={m} size="sm" showOnline />
-                      <span className="text-xs font-medium text-white">{bnMemberName(m.id, m.name)}</span>
+                      <span className="text-[11px] font-medium text-[#18211E]">{bnMemberName(m.id, m.name)}</span>
                     </button>
                   ))}
                 </div>
@@ -706,18 +685,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <button
                       key={item.id}
                       onClick={() => navigate(item.id)}
-                      className={`flex flex-col items-center gap-2 rounded-2xl border p-3.5 transition cursor-pointer ${
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition cursor-pointer ${
                         active
-                          ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200'
-                          : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]'
+                          ? 'border-[#143D32] bg-[#E8F0EC] text-[#143D32]'
+                          : 'border-[#E4E2DA] bg-[#F8F7F3] text-[#53605B] hover:bg-[#EFECE4]'
                       }`}
                     >
-                      <Icon className="h-5 w-5" />
-                      <span className="text-xs font-medium text-center leading-tight">{item.shortLabel}</span>
+                      <Icon className="h-4.5 w-4.5" />
+                      <span className="text-[11px] font-medium text-center leading-tight">{item.shortLabel}</span>
                     </button>
                   );
                 })}
               </div>
+
+              <button
+                onClick={() => {
+                  setMoreOpen(false);
+                  openAddExpenseModal();
+                }}
+                className="mt-3 w-full tm-btn-primary rounded-lg py-2.5 text-[13px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                নতুন খরচ যোগ করুন
+              </button>
             </motion.div>
           </div>
         )}

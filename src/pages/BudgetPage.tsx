@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { AlertTriangle, Download, PieChart, Save } from 'lucide-react';
 import {
   Bar,
@@ -88,7 +88,7 @@ export function BudgetPage() {
       <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#18211E] flex items-center gap-2">
               <PieChart className="h-5 w-5 text-cyan-300" />
               পরিকল্পিত বনাম আসল বাজেট
             </h2>
@@ -99,7 +99,7 @@ export function BudgetPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => exportTripReportPDF(state.trip, state.expenses, state.members, summary)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs font-semibold text-[#18211E] cursor-pointer"
             >
               <Download className="h-3.5 w-3.5 text-violet-300" />
               PDF রিপোর্ট
@@ -133,7 +133,7 @@ export function BudgetPage() {
             </div>
             <div className="text-right">
               <span className="text-slate-400">পরিকল্পিত: </span>
-              <span className="tabular-nums-bdt text-base font-bold text-white">
+              <span className="tabular-nums-bdt text-base font-bold text-[#18211E]">
                 {formatBDT(summary.totalPlannedPoisha)}
               </span>
             </div>
@@ -165,22 +165,22 @@ export function BudgetPage() {
       <section className="grid lg:grid-cols-2 gap-4">
         <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-3 border border-white/10">
           <div>
-            <h3 className="font-display text-sm sm:text-base font-bold text-white">দিন অনুযায়ী খরচ (পরিকল্পিত বনাম আসল)</h3>
+            <h3 className="font-display text-sm sm:text-base font-bold text-[#18211E]">দিন অনুযায়ী খরচ (পরিকল্পিত বনাম আসল)</h3>
             <p className="text-[11px] text-slate-400">নিশ্চিত আসল খরচ ছাড়া পরিকল্পিত বাজেট আসল হিসেবে ধরা হয় না।</p>
           </div>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dayChartData} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                <XAxis dataKey="name" tick={{ fill: '#cbd5e1', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ECEAE2" />
+                <XAxis dataKey="name" tick={{ fill: '#53605B', fontSize: 11 }} />
+                <YAxis tick={{ fill: '#76827D', fontSize: 10 }} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px', fontSize: '11px' }}
+                  contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E4E2DA', borderRadius: '10px', fontSize: '12px', color: '#18211E' }}
                   formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
                 />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="পরিকল্পিত" fill="#38bdf8" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="আসল" fill="#34d399" radius={[6, 6, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: '11px', color: '#53605B' }} />
+                <Bar dataKey="পরিকল্পিত" fill="#C9C5B9" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="আসল" fill="#143D32" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -188,22 +188,22 @@ export function BudgetPage() {
 
         <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-3 border border-white/10">
           <div>
-            <h3 className="font-display text-sm sm:text-base font-bold text-white">খাত অনুযায়ী খরচ</h3>
+            <h3 className="font-display text-sm sm:text-base font-bold text-[#18211E]">খাত অনুযায়ী খরচ</h3>
             <p className="text-[11px] text-slate-400">পরিকল্পিত বাজেট বনাম নিশ্চিত আসল ব্যয়</p>
           </div>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={categoryChartData} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                <XAxis dataKey="name" interval={0} tick={{ fill: '#cbd5e1', fontSize: 10 }} />
-                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ECEAE2" />
+                <XAxis dataKey="name" interval={0} tick={{ fill: '#53605B', fontSize: 10 }} />
+                <YAxis tick={{ fill: '#76827D', fontSize: 10 }} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px', fontSize: '11px' }}
+                  contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E4E2DA', borderRadius: '10px', fontSize: '12px', color: '#18211E' }}
                   formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
                 />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="পরিকল্পিত" fill="#818cf8" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="আসল" fill="#2dd4bf" radius={[6, 6, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: '11px', color: '#53605B' }} />
+                <Bar dataKey="পরিকল্পিত" fill="#D2CFC5" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="আসল" fill="#2F4858" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -211,22 +211,22 @@ export function BudgetPage() {
 
         <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-3 border border-white/10 lg:col-span-2">
           <div>
-            <h3 className="font-display text-sm sm:text-base font-bold text-white">সদস্যভিত্তিক জমা তুলনা (যাচাইকৃত বনাম অসম্পূর্ণসহ)</h3>
+            <h3 className="font-display text-sm sm:text-base font-bold text-[#18211E]">সদস্যভিত্তিক জমা তুলনা (যাচাইকৃত বনাম অসম্পূর্ণসহ)</h3>
             <p className="text-[11px] text-slate-400">৪ জনের জমা শেষ না হওয়া পর্যন্ত সেগুলো "অসম্পূর্ণসহ মোট জমা" হিসেবে আলাদা দেখানো হয়েছে।</p>
           </div>
           <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={memberContribChartData} margin={{ top: 6, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                <XAxis dataKey="name" tick={{ fill: '#cbd5e1', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ECEAE2" />
+                <XAxis dataKey="name" tick={{ fill: '#53605B', fontSize: 11 }} />
+                <YAxis tick={{ fill: '#76827D', fontSize: 10 }} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px', fontSize: '11px' }}
+                  contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E4E2DA', borderRadius: '10px', fontSize: '12px', color: '#18211E' }}
                   formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
                 />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="মোট জমা (অসম্পূর্ণসহ)" fill="#f59e0b" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="যাচাইকৃত জমা" fill="#10b981" radius={[6, 6, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: '11px', color: '#53605B' }} />
+                <Bar dataKey="মোট জমা (অসম্পূর্ণসহ)" fill="#C6A969" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="যাচাইকৃত জমা" fill="#143D32" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -236,7 +236,7 @@ export function BudgetPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5 text-xs">
           <div className="flex items-center gap-2 text-slate-300">
             <AlertTriangle className="h-4 w-4 text-amber-300" />
-            <span>খরচ <strong className="text-white">{alertPct}%</strong> ছাড়ালে সতর্কবার্তা দেখাবে</span>
+            <span>খরচ <strong className="text-[#18211E]">{alertPct}%</strong> ছাড়ালে সতর্কবার্তা দেখাবে</span>
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -266,7 +266,7 @@ export function BudgetPage() {
           return (
             <div key={cat} className="glass-card rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-display text-sm font-bold text-white truncate">{bnCategory(cat)}</p>
+                <p className="font-display text-sm font-bold text-[#18211E] truncate">{bnCategory(cat)}</p>
                 {over ? (
                   <Badge tone="rose">বেশি</Badge>
                 ) : planned > 0 ? (
@@ -284,12 +284,12 @@ export function BudgetPage() {
                     min="0"
                     value={targetDrafts[cat] ?? '0'}
                     onChange={(e) => setTargetDrafts((p) => ({ ...p, [cat]: e.target.value }))}
-                    className="w-full bg-transparent text-sm tabular-nums-bdt text-white focus:outline-none"
+                    className="w-full bg-transparent text-sm tabular-nums-bdt text-[#18211E] focus:outline-none"
                   />
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <p className="tabular-nums-bdt text-lg font-bold text-white">{formatBDT(actual)}</p>
+                  <p className="tabular-nums-bdt text-lg font-bold text-[#18211E]">{formatBDT(actual)}</p>
                   <p className="text-[11px] text-slate-400">
                     লক্ষ্য <span className="tabular-nums-bdt text-slate-200">{formatBDT(planned)}</span>
                   </p>
@@ -309,9 +309,9 @@ export function BudgetPage() {
 
       <div className="glass-card rounded-3xl p-5 space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="font-display text-base font-bold text-white">দিনভিত্তিক হিসাব (২১শে–২৫শে)</h3>
+          <h3 className="font-display text-base font-bold text-[#18211E]">দিনভিত্তিক হিসাব (২১শে–২৫শে)</h3>
           <span className="text-xs text-slate-400">
-            মোট লক্ষ্য: <span className="tabular-nums-bdt text-white font-semibold">{formatBDT(totalTargetPoisha)}</span>
+            মোট লক্ষ্য: <span className="tabular-nums-bdt text-[#18211E] font-semibold">{formatBDT(totalTargetPoisha)}</span>
           </span>
         </div>
         <div className="overflow-x-auto">
@@ -332,7 +332,7 @@ export function BudgetPage() {
                 const v = p - a;
                 return (
                   <tr key={d}>
-                    <td className="py-3 pr-3 font-semibold text-white">দিন {d} ({bnDayOrdinal(20 + d)})</td>
+                    <td className="py-3 pr-3 font-semibold text-[#18211E]">দিন {d} ({bnDayOrdinal(20 + d)})</td>
                     <td className="py-3 px-3 text-right tabular-nums-bdt text-slate-200">{formatBDT(p)}</td>
                     <td className="py-3 px-3 text-right tabular-nums-bdt text-cyan-300">{formatBDT(Math.round(p / 4))}</td>
                     <td className="py-3 px-3 text-right tabular-nums-bdt text-emerald-300">{formatBDT(a)}</td>

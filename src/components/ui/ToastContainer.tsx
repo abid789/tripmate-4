@@ -12,32 +12,34 @@ export function ToastContainer() {
         {toasts.map((toast) => {
           const icon =
             toast.tone === 'success' ? (
-              <CheckCircle2 className="h-4.5 w-4.5 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="h-4.5 w-4.5 text-[#2D6A4F] shrink-0" />
             ) : toast.tone === 'warning' ? (
-              <AlertTriangle className="h-4.5 w-4.5 text-amber-400 shrink-0" />
+              <AlertTriangle className="h-4.5 w-4.5 text-[#A66316] shrink-0" />
             ) : toast.tone === 'error' ? (
-              <XCircle className="h-4.5 w-4.5 text-rose-400 shrink-0" />
+              <XCircle className="h-4.5 w-4.5 text-[#A93A3A] shrink-0" />
             ) : (
-              <Info className="h-4.5 w-4.5 text-cyan-400 shrink-0" />
+              <Info className="h-4.5 w-4.5 text-[#143D32] shrink-0" />
             );
           return (
             <motion.div
               key={toast.id}
-              initial={{ opacity: 0, y: -12, scale: 0.96 }}
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.95 }}
-              transition={{ duration: 0.18 }}
-              className="pointer-events-auto glass-card flex items-start gap-3 rounded-2xl p-3.5 shadow-2xl border-slate-700/60"
+              exit={{ opacity: 0, y: -8, scale: 0.98 }}
+              transition={{ duration: 0.16 }}
+              className="pointer-events-auto bg-white border border-[#E4E2DA] flex items-start gap-3 rounded-xl p-3.5 shadow-[0_8px_24px_-8px_rgba(24,33,30,0.16)]"
             >
               {icon}
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-white">{toast.title}</p>
-                {toast.description && <p className="mt-0.5 text-xs text-slate-300 leading-snug">{toast.description}</p>}
+                <p className="text-sm font-semibold text-[#18211E]">{toast.title}</p>
+                {toast.description && (
+                  <p className="mt-0.5 text-xs text-[#53605B] leading-snug">{toast.description}</p>
+                )}
               </div>
               <button
                 onClick={() => dismissToast(toast.id)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white transition"
-                aria-label="Dismiss notification"
+                className="rounded-lg p-1 text-[#76827D] hover:bg-[#EFECE4] hover:text-[#18211E] transition cursor-pointer"
+                aria-label="বন্ধ করুন"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

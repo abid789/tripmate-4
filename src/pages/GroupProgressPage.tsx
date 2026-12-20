@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+﻿import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { AlertTriangle, Bell, CheckCircle2, Clock, Users } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
@@ -31,7 +31,7 @@ export function GroupProgressPage() {
   return (
     <div className="space-y-5 max-w-5xl mx-auto">
       <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-2">
-        <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2.5">
+        <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#18211E] flex items-center gap-2.5">
           <Users className="h-6 w-6 text-cyan-300" />
           দলের অগ্রগতি
         </h2>
@@ -57,7 +57,7 @@ export function GroupProgressPage() {
                 <div className="flex items-center gap-2.5">
                   <Avatar member={m} size="md" showOnline />
                   <div>
-                    <p className="font-display text-sm font-bold text-white">{bnMemberName(m.id, m.name)}</p>
+                    <p className="font-display text-sm font-bold text-[#18211E]">{bnMemberName(m.id, m.name)}</p>
                     <p className="text-[11px] text-slate-400">
                       {complete ? 'সব সম্পন্ন!' : `${p.total - p.submitted}টি বাকি`}
                     </p>
@@ -68,7 +68,7 @@ export function GroupProgressPage() {
 
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="font-mono font-bold text-white">
+                  <span className="font-mono font-bold text-[#18211E]">
                     {p.submitted}/{p.total} জমা
                   </span>
                   <span className="font-mono text-cyan-300">{pct}%</span>
@@ -94,7 +94,7 @@ export function GroupProgressPage() {
       {/* Current Member Pending Shortcuts */}
       {whosNextQueue.length > 0 && (
         <div className="glass-card rounded-3xl p-5 space-y-3 border border-cyan-400/25">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <Bell className="h-4.5 w-4.5 text-amber-300" />
             এখন কার পালা? (Who’s Next?)
           </h3>
@@ -105,7 +105,7 @@ export function GroupProgressPage() {
                 className="rounded-2xl bg-white/[0.03] border border-white/10 p-3 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-white truncate">
+                  <p className="text-xs font-bold text-[#18211E] truncate">
                     #{q.orderNumber} {bnExpenseTitle(q.expenseId, q.expenseTitle)}
                   </p>
                   <p className="text-[11px] text-amber-200 truncate">
@@ -159,7 +159,7 @@ export function GroupProgressPage() {
                 <button
                   key={id}
                   onClick={() => openExpenseDetail(id)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/12 hover:bg-amber-500/22 px-3 py-2 text-xs font-semibold text-white cursor-pointer transition"
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/12 hover:bg-amber-500/22 px-3 py-2 text-xs font-semibold text-[#18211E] cursor-pointer transition"
                 >
                   <span className="font-mono text-amber-300">#{idx + 1}</span>
                   <span>{bnExpenseTitle(exp.id, exp.title)}</span>
@@ -172,7 +172,7 @@ export function GroupProgressPage() {
 
       {/* Interactive 4 × 13 Matrix */}
       <div className="glass-card rounded-3xl p-5 space-y-3 overflow-hidden">
-        <h3 className="font-display text-base font-bold text-white">
+        <h3 className="font-display text-base font-bold text-[#18211E]">
           সম্পূর্ণ ১৩টি খরচের জমার ছক
         </h3>
         <div className="overflow-x-auto">
@@ -195,7 +195,7 @@ export function GroupProgressPage() {
                   className="hover:bg-white/[0.04] cursor-pointer transition"
                 >
                   <td className="py-3 pr-3">
-                    <p className="font-semibold text-white leading-snug">
+                    <p className="font-semibold text-[#18211E] leading-snug">
                       <span className="font-mono text-cyan-300 mr-1.5">#{detail.orderNumber}</span>
                       {bnExpenseTitle(exp.id, exp.title)}
                     </p>

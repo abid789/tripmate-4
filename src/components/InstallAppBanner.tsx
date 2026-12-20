@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Download, Share, Smartphone, X } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -93,10 +93,10 @@ export function InstallAppBanner({
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center shadow-lg">
-            <Smartphone className="h-4.5 w-4.5 text-white" />
+            <Smartphone className="h-4.5 w-4.5 text-[#18211E]" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-bold text-white leading-tight">
+            <p className="text-xs sm:text-sm font-bold text-[#18211E] leading-tight">
               ফোনে ট্রিপমেট ৪ অ্যাপ ইনস্টল করুন
             </p>
             <p className="text-[11px] text-cyan-200/85 truncate">
@@ -121,7 +121,7 @@ export function InstallAppBanner({
           <button
             type="button"
             onClick={() => setDismissed(true)}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-[#18211E] cursor-pointer"
             aria-label="ব্যানার বন্ধ করুন"
           >
             <X className="h-4 w-4" />
@@ -131,13 +131,13 @@ export function InstallAppBanner({
 
       {showSteps && (
         <div className="mt-3 pt-3 border-t border-white/10 grid sm:grid-cols-2 gap-2.5 text-[11px] text-slate-200">
-          <div className="rounded-xl bg-black/25 p-2.5 border border-white/10">
+          <div className="rounded-xl bg-[#F8F7F3] p-2.5 border border-white/10">
             <p className="font-bold text-cyan-300">অ্যান্ড্রয়েড (Chrome / Edge)</p>
             <p className="mt-0.5 text-slate-300">
               উপরের ডানপাশের মেনু (<strong>⋮</strong>) → <strong>“Install app”</strong> বা <strong>“Add to Home screen”</strong> চাপুন।
             </p>
           </div>
-          <div className="rounded-xl bg-black/25 p-2.5 border border-white/10">
+          <div className="rounded-xl bg-[#F8F7F3] p-2.5 border border-white/10">
             <p className="font-bold text-violet-300">আইফোন (Safari)</p>
             <p className="mt-0.5 text-slate-300">
               নিচের <strong>Share</strong> বাটন (□↑) → <strong>“Add to Home Screen”</strong> → <strong>Add</strong> চাপুন।

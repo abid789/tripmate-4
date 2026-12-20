@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Calculator,
@@ -122,14 +122,14 @@ export function SettlementPage() {
       <div className="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 border border-cyan-400/20">
         <div className="space-y-1 max-w-2xl">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-display text-lg font-bold text-white">স্বয়ংক্রিয় হিসাব নিষ্পত্তি</h2>
+            <h2 className="font-display text-lg font-bold text-[#18211E]">স্বয়ংক্রিয় হিসাব নিষ্পত্তি</h2>
             <Badge tone="emerald">
               <ShieldCheck className="h-3 w-3" />
               ব্যালেন্স চেক: {formatBDT(summary.balanceChecksumPoisha)}
             </Badge>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            শুধুমাত্র <span className="font-semibold text-white">নিশ্চিতকৃত শেয়ার্ড খরচ</span> থেকে নিখুঁত পয়সা হিসাবে তৈরি। লেনদেনের টাকা কখনো নতুন খরচ হিসেবে যোগ হয় না।
+            শুধুমাত্র <span className="font-semibold text-[#18211E]">নিশ্চিতকৃত শেয়ার্ড খরচ</span> থেকে নিখুঁত পয়সা হিসাবে তৈরি। লেনদেনের টাকা কখনো নতুন খরচ হিসেবে যোগ হয় না।
           </p>
         </div>
 
@@ -147,7 +147,7 @@ export function SettlementPage() {
         <div className="glass-card rounded-3xl p-5 border border-violet-400/30 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-display text-base font-bold text-white">৳২,০০০ হিসাব যাচাই (উদাহরণ)</h3>
+              <h3 className="font-display text-base font-bold text-[#18211E]">৳২,০০০ হিসাব যাচাই (উদাহরণ)</h3>
               <p className="text-xs text-slate-400">
                 আবিদ ৳১,১৫০ · ফারদিন ৳৫০০ · নেহা ৳৩৫০ · মিম্মা ৳০ → সমান ভাগ ৳৫০০ করে
               </p>
@@ -167,7 +167,7 @@ export function SettlementPage() {
               <tbody className="divide-y divide-white/[0.06]">
                 {verifierResult.memberBalances.map((b) => (
                   <tr key={b.memberId}>
-                    <td className="py-2 pr-4 font-semibold text-white">{bnMemberName(b.memberId)}</td>
+                    <td className="py-2 pr-4 font-semibold text-[#18211E]">{bnMemberName(b.memberId)}</td>
                     <td className="py-2 px-4 text-right tabular-nums-bdt text-slate-200">{formatBDT(b.totalPaidPoisha)}</td>
                     <td className="py-2 px-4 text-right tabular-nums-bdt text-slate-300">{formatBDT(b.equalSharePoisha)}</td>
                     <td
@@ -195,7 +195,7 @@ export function SettlementPage() {
       {/* Balance Ledger Table */}
       <div className="glass-card rounded-3xl p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-base font-bold text-white">সম্পূর্ণ ট্যুর ব্যালেন্স তালিকা</h3>
+          <h3 className="font-display text-base font-bold text-[#18211E]">সম্পূর্ণ ট্যুর ব্যালেন্স তালিকা</h3>
           {summary.totalRoundingRemainderPoisha > 0 && (
             <Badge tone="amber">
               <Info className="h-3 w-3" />
@@ -224,7 +224,7 @@ export function SettlementPage() {
                       <div className="flex items-center gap-2.5">
                         <Avatar member={m} size="sm" />
                         <div>
-                          <p className="font-bold text-white">{bnMemberName(m.id, m.name)}</p>
+                          <p className="font-bold text-[#18211E]">{bnMemberName(m.id, m.name)}</p>
                           {mb.roundingAdjustmentPoisha !== 0 && (
                             <p className="text-[10px] text-amber-300">
                               +{mb.roundingAdjustmentPoisha} পয়সা রাউন্ডিং
@@ -233,7 +233,7 @@ export function SettlementPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-right tabular-nums-bdt text-white">{formatBDT(mb.totalPaidPoisha)}</td>
+                    <td className="py-3 px-3 text-right tabular-nums-bdt text-[#18211E]">{formatBDT(mb.totalPaidPoisha)}</td>
                     <td className="py-3 px-3 text-right tabular-nums-bdt text-slate-300">{formatBDT(mb.equalSharePoisha)}</td>
                     <td className="py-3 px-3 text-right tabular-nums-bdt text-cyan-300 hidden sm:table-cell">
                       {settledDelta === 0 ? '৳0' : formatBDT(settledDelta, { signed: true })}
@@ -260,7 +260,7 @@ export function SettlementPage() {
       {/* Suggested Minimum Transfers */}
       <div className="glass-card rounded-3xl p-5 space-y-4">
         <div>
-          <h3 className="font-display text-base font-bold text-white">
+          <h3 className="font-display text-base font-bold text-[#18211E]">
             কে কাকে কত টাকা দেবে ({summary.remainingSuggestedTransfers.length})
           </h3>
           <p className="text-xs text-slate-400">সর্বনিম্ন লেনদেনে সবার হিসাব শূন্য করার তালিকা</p>
@@ -269,7 +269,7 @@ export function SettlementPage() {
         {summary.remainingSuggestedTransfers.length === 0 ? (
           <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-6 text-center space-y-1">
             <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
-            <p className="font-display text-base font-bold text-white">সব হিসাব মিটে গেছে!</p>
+            <p className="font-display text-base font-bold text-[#18211E]">সব হিসাব মিটে গেছে!</p>
             <p className="text-xs text-slate-300">
               {summary.totalConfirmedSharedPoisha === 0
                 ? 'এখনো কোনো খরচ যাচাই করা হয়নি। পরিকল্পিত ৳৩৪,৫০০ বাজেট থেকে দেনা তৈরি হয় না।'
@@ -300,7 +300,7 @@ export function SettlementPage() {
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.08]">
-                    <span className="tabular-nums-bdt text-xl font-extrabold text-white">
+                    <span className="tabular-nums-bdt text-xl font-extrabold text-[#18211E]">
                       {formatBDT(t.amountPoisha)}
                     </span>
                     <button
@@ -320,7 +320,7 @@ export function SettlementPage() {
       {/* Paid awaiting confirmation + Confirmed history */}
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <Clock className="h-4.5 w-4.5 text-amber-300" />
             প্রাপ্তি নিশ্চিতের অপেক্ষায় ({paidAwaitingConfirm.length})
           </h3>
@@ -332,7 +332,7 @@ export function SettlementPage() {
               return (
                 <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5">
                   <div>
-                    <p className="text-sm font-bold text-white">
+                    <p className="text-sm font-bold text-[#18211E]">
                       {bnMemberName(s.payerId)} → {bnMemberName(s.receiverId)}
                     </p>
                     <p className="text-[11px] text-amber-200/80">
@@ -340,7 +340,7 @@ export function SettlementPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="tabular-nums-bdt text-sm font-bold text-white">{formatBDT(s.amountPoisha)}</span>
+                    <span className="tabular-nums-bdt text-sm font-bold text-[#18211E]">{formatBDT(s.amountPoisha)}</span>
                     <button
                       onClick={() => disputeTransfer(s)}
                       className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 cursor-pointer"
@@ -380,7 +380,7 @@ export function SettlementPage() {
         </div>
 
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
             <CheckCircle2 className="h-4.5 w-4.5 text-emerald-300" />
             সম্পন্ন লেনদেনের ইতিহাস ({confirmedSettlements.length})
           </h3>
@@ -390,7 +390,7 @@ export function SettlementPage() {
             confirmedSettlements.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-xs">
                 <div>
-                  <p className="font-semibold text-white">
+                  <p className="font-semibold text-[#18211E]">
                     {bnMemberName(s.payerId)} → {bnMemberName(s.receiverId)}
                   </p>
                   <p className="text-[11px] text-slate-400">
@@ -407,7 +407,7 @@ export function SettlementPage() {
       {/* Per-Expense Individual Settlement Breakdown */}
       <div className="glass-card rounded-3xl p-5 space-y-3">
         <div>
-          <h3 className="font-display text-base font-bold text-white">
+          <h3 className="font-display text-base font-bold text-[#18211E]">
             প্রতিটি খরচের আলাদা নিষ্পত্তি ({verifiedExpenseSettlements.length}/{journeyExpenses.length} যাচাইকৃত)
           </h3>
           <p className="text-xs text-slate-400">
@@ -428,7 +428,7 @@ export function SettlementPage() {
                 <div className="flex items-center justify-between gap-2">
                   <button
                     onClick={() => openExpenseDetail(exp.id)}
-                    className="text-left text-xs sm:text-sm font-bold text-white hover:text-cyan-300 cursor-pointer"
+                    className="text-left text-xs sm:text-sm font-bold text-[#18211E] hover:text-cyan-300 cursor-pointer"
                   >
                     #{detail.orderNumber} · {bnExpenseTitle(exp.id, exp.title)}
                   </button>
@@ -446,7 +446,7 @@ export function SettlementPage() {
                         <strong className="text-rose-300">{bnMemberName(t.payerId)}</strong>
                         <ArrowRight className="h-3 w-3 text-cyan-400" />
                         <strong className="text-emerald-300">{bnMemberName(t.receiverId)}</strong>
-                        <span className="tabular-nums-bdt font-bold text-white ml-1">{formatBDT(t.amountPoisha)}</span>
+                        <span className="tabular-nums-bdt font-bold text-[#18211E] ml-1">{formatBDT(t.amountPoisha)}</span>
                       </span>
                     ))}
                   </div>
@@ -459,7 +459,7 @@ export function SettlementPage() {
 
       {/* Audit Log */}
       <div className="glass-card rounded-3xl p-5 space-y-3">
-        <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+        <h3 className="font-display text-base font-bold text-[#18211E] flex items-center gap-2">
           <History className="h-4.5 w-4.5 text-cyan-300" />
           আর্থিক পরিবর্তনের ইতিহাস ({state.auditLog.length})
         </h3>
@@ -470,7 +470,7 @@ export function SettlementPage() {
             {state.auditLog.map((aud) => (
               <div key={aud.id} className="flex items-start justify-between gap-3 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3.5 py-2.5 text-xs">
                 <div>
-                  <p className="text-white font-medium">
+                  <p className="text-[#18211E] font-medium">
                     <span className="text-cyan-300 font-bold">{bnMemberName(aud.memberId)}</span> · {aud.summary}
                   </p>
                   {aud.previousValue && (

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Image, Trash2, Upload, Video, X } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
@@ -101,7 +101,7 @@ export function GalleryPage() {
     <div className="space-y-5">
       <div className="glass-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
+          <h2 className="font-display text-lg font-bold text-[#18211E] flex items-center gap-2">
             <Image className="h-5 w-5 text-cyan-300" />
             ট্যুর ছবি ও ভিডিও গ্যালারি ({state.gallery.length})
           </h2>
@@ -115,12 +115,12 @@ export function GalleryPage() {
             value={captionDraft}
             onChange={(e) => setCaptionDraft(e.target.value)}
             placeholder="ক্যাপশন লিখুন..."
-            className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-xs text-white w-40"
+            className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-xs text-[#18211E] w-40"
           />
           <select
             value={dayDraft}
             onChange={(e) => setDayDraft(Number(e.target.value))}
-            className="rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2 text-xs text-white"
+            className="rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2 text-xs text-[#18211E]"
           >
             {[1, 2, 3, 4, 5].map((d) => (
               <option key={d} value={d}>দিন {d}</option>
@@ -141,7 +141,7 @@ export function GalleryPage() {
         <button
           onClick={() => setDayFilter('all')}
           className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
-            dayFilter === 'all' ? 'bg-cyan-500/25 border border-cyan-400/40 text-white' : 'bg-white/[0.04] text-slate-400'
+            dayFilter === 'all' ? 'bg-cyan-500/25 border border-cyan-400/40 text-[#18211E]' : 'bg-white/[0.04] text-slate-400'
           }`}
         >
           সব দিন
@@ -151,7 +151,7 @@ export function GalleryPage() {
             key={d}
             onClick={() => setDayFilter(d)}
             className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0 ${
-              dayFilter === d ? 'bg-cyan-500/25 border border-cyan-400/40 text-white' : 'bg-white/[0.04] text-slate-400'
+              dayFilter === d ? 'bg-cyan-500/25 border border-cyan-400/40 text-[#18211E]' : 'bg-white/[0.04] text-slate-400'
             }`}
           >
             দিন {d} ({bnDayOrdinal(20 + d)})
@@ -198,7 +198,7 @@ export function GalleryPage() {
               </div>
               <div className="p-4 space-y-2.5">
                 <div>
-                  <h3 className="font-display text-sm font-bold text-white">{photo.title}</h3>
+                  <h3 className="font-display text-sm font-bold text-[#18211E]">{photo.title}</h3>
                   <p className="text-xs text-slate-400 line-clamp-2">{photo.caption}</p>
                   <p className="text-[11px] text-slate-500 pt-1">
                     {bnMemberName(photo.uploadedBy)} · {formatRelativeTime(photo.createdAt)}
@@ -213,7 +213,7 @@ export function GalleryPage() {
                       onClick={() => toggleGalleryReaction(photo.id, r.emoji)}
                       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition cursor-pointer ${
                         r.mine
-                          ? 'border-cyan-400/45 bg-cyan-500/20 text-white'
+                          ? 'border-cyan-400/45 bg-cyan-500/20 text-[#18211E]'
                           : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]'
                       }`}
                     >
@@ -248,7 +248,7 @@ export function GalleryPage() {
               )}
               <div className="p-4 flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="font-display text-base font-bold text-white">{selected.title}</h3>
+                  <h3 className="font-display text-base font-bold text-[#18211E]">{selected.title}</h3>
                   <p className="text-xs text-slate-300">{selected.caption}</p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -266,7 +266,7 @@ export function GalleryPage() {
                   )}
                   <button
                     onClick={() => setSelected(null)}
-                    className="rounded-xl p-2 bg-white/10 text-white cursor-pointer"
+                    className="rounded-xl p-2 bg-white/10 text-[#18211E] cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>

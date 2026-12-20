@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, Lock, Plus, Trash2, Vote, X } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
@@ -56,7 +56,7 @@ export function PollsPage() {
     <div className="space-y-5 max-w-4xl mx-auto">
       <div className="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[#18211E] flex items-center gap-2">
             <Vote className="h-5 w-5 text-cyan-300" />
             দলের ভোট ও সিদ্ধান্ত (পোল)
           </h2>
@@ -80,13 +80,13 @@ export function PollsPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="প্রশ্ন লিখুন (যেমন: দুপুরে কোথায় খাব?)"
-            className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+            className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-[#18211E]"
           />
           <div className="grid sm:grid-cols-3 gap-2.5">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as GroupPoll['category'])}
-              className="rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2 text-xs text-white"
+              className="rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2 text-xs text-[#18211E]"
             >
               {POLL_CATS.map((c) => (
                 <option key={c.id} value={c.id}>{c.label}</option>
@@ -96,13 +96,13 @@ export function PollsPage() {
               type="date"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
-              className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-xs text-white"
+              className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-xs text-[#18211E]"
             />
             {category === 'expense_approval' && (
               <select
                 value={linkedExpenseId}
                 onChange={(e) => setLinkedExpenseId(e.target.value)}
-                className="rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2 text-xs text-white"
+                className="rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2 text-xs text-[#18211E]"
               >
                 <option value="">সম্পর্কিত খরচ (ঐচ্ছিক)</option>
                 {journeyExpenses.map((exp, idx) => (
@@ -122,7 +122,7 @@ export function PollsPage() {
                     setOptionsText((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
                   }
                   placeholder={`অপশন ${idx + 1}`}
-                  className="flex-1 rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-xs text-white"
+                  className="flex-1 rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-xs text-[#18211E]"
                 />
                 {optionsText.length > 2 && (
                   <button
@@ -181,7 +181,7 @@ export function PollsPage() {
                         </Badge>
                       )}
                     </div>
-                    <h3 className="mt-1.5 font-display text-base sm:text-lg font-bold text-white">
+                    <h3 className="mt-1.5 font-display text-base sm:text-lg font-bold text-[#18211E]">
                       {poll.title}
                     </h3>
                     <p className="text-[11px] text-slate-400">
@@ -235,7 +235,7 @@ export function PollsPage() {
                           className="absolute inset-y-0 left-0 bg-gradient-to-r from-cyan-500/25 to-violet-500/20"
                         />
                         <div className="relative flex items-center justify-between gap-2 text-xs sm:text-sm">
-                          <span className="font-semibold text-white flex items-center gap-1.5">
+                          <span className="font-semibold text-[#18211E] flex items-center gap-1.5">
                             {isMine && <CheckCircle2 className="h-4 w-4 text-cyan-300" />}
                             {opt.label}
                           </span>
