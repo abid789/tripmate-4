@@ -310,11 +310,13 @@ export function JourneyHomePage() {
 
           const myBadge =
             myEntry.status === 'waiting'
-              ? { tone: 'amber' as const, label: 'তোমার হিসাব বাকি' }
+              ? { tone: 'amber' as const, label: 'জমা হয়নি' }
               : myEntry.status === 'verified'
-              ? { tone: 'emerald' as const, label: `যাচাইকৃত ${formatBDT(myEntry.amountPoisha ?? 0)}` }
+              ? { tone: 'emerald' as const, label: `নিশ্চিত ${formatBDT(myEntry.amountPoisha ?? 0)}` }
               : myEntry.status === 'updated'
               ? { tone: 'blue' as const, label: `আপডেট ${formatBDT(myEntry.amountPoisha ?? 0)}` }
+              : myEntry.amountPoisha === 0
+              ? { tone: 'cyan' as const, label: 'জমা ৳0' }
               : { tone: 'cyan' as const, label: `জমা ${formatBDT(myEntry.amountPoisha ?? 0)}` };
 
           const incNote = bnExpenseIncludedNote(exp.id, exp.includedNote);
@@ -417,10 +419,10 @@ export function JourneyHomePage() {
                     >
                       <span className="font-bold">
                         {myRefund.deltaPoisha > 0
-                          ? `ফেরত পাবে ${formatBDT(myRefund.deltaPoisha, { signed: true })}`
+                          ? `অতিরিক্ত পাওনা ${formatBDT(myRefund.deltaPoisha)}`
                           : myRefund.deltaPoisha < 0
-                          ? `দিতে হবে ${formatBDT(Math.abs(myRefund.deltaPoisha))}`
-                          : 'সমান ভাগ পরিশোধ (৳0 বাকি)'}
+                          ? `আরও দিতে হবে ${formatBDT(Math.abs(myRefund.deltaPoisha))}`
+                          : 'তোমার হিসাব সম্পূর্ণ! (৳0 বাকি)'}
                         {myRefund.isPreview && myRefund.deltaPoisha !== 0 && (
                           <span className="ml-1 text-[10px] font-normal opacity-80">(প্রাক্কলিত)</span>
                         )}
@@ -457,7 +459,9 @@ export function JourneyHomePage() {
                           >
                             <Avatar member={m} size="xs" />
                             <span>{mName}</span>
-                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                            <span className="text-[9px] font-bold">
+                              {submitted ? '✓' : '—'}
+                            </span>
                           </span>
                         );
                       })}

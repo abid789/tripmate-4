@@ -70,17 +70,27 @@ export function ExpenseDetailPage() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [adminTargetId, setAdminTargetId] = useState<MemberId | null>(null);
   const [adminAmountInput, setAdminAmountInput] = useState('');
+  const [inputDirty, setInputDirty] = useState(false);
 
   const isOrganizer = activeMemberId === 'abid';
   const activeName = bnMemberName(activeMember.id, activeMember.name);
   const myEntry = detail?.memberEntries.find((m) => m.memberId === activeMemberId) ?? null;
+  const savedPoisha = myEntry?.amountPoisha ?? null;
 
+  // Reset input strictly from saved record when switching expense or member
   useEffect(() => {
-    if (!myEntry) return;
-    setMyAmountInput(myEntry.amountPoisha !== null ? String(poishaToBdt(myEntry.amountPoisha)) : '');
+    setMyAmountInput(savedPoisha !== null ? String(poishaToBdt(savedPoisha)) : '');
+    setInputDirty(false);
     setSavedNotice(null);
     setAdminTargetId(null);
   }, [expense?.id, activeMemberId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep input synchronized if remote cloud value hydrates while user hasn't typed
+  useEffect(() => {
+    if (!inputDirty) {
+      setMyAmountInput(savedPoisha !== null ? String(poishaToBdt(savedPoisha)) : '');
+    }
+  }, [savedPoisha, inputDirty]);
 
   if (!expense || !detail) {
     return (
@@ -97,15 +107,53 @@ export function ExpenseDetailPage() {
   const locationBn = bnExpenseLocation(expense.id, expense.location);
   const noteBn = bnExpenseIncludedNote(expense.id, expense.includedNote) || bnExpenseNote(expense.id, expense.notes);
   const progressPct = Math.round(((currentIndex + 1) / journeyExpenses.length) * 100);
-  const enteredPoisha = myAmountInput.trim() === '' ? null : bdtToPoisha(myAmountInput);
+  const trimmedInput = myAmountInput.trim();
+  const parsedNum = trimmedInput === '' ? null : Number(trimmedInput);
+  const isInvalidInput =
+    trimmedInput !== '' && (parsedNum === null || !Number.isFinite(parsedNum) || parsedNum < 0);
+  const enteredPoisha = trimmedInput === '' || isInvalidInput ? null : bdtToPoisha(trimmedInput);
+  const hasUnsavedChanges = !isInvalidInput && inputDirty && enteredPoisha !== savedPoisha;
+
+  // Missing member names (strictly never conflated with ৳0)
+  const missingMemberNames = detail.memberEntries
+    .filter((e) => e.amountPoisha === null)
+    .map((e) => bnMemberName(e.memberId, getMember(e.memberId).name));
+
+  // Real member-wise submission progress across all stored journey expenses
+  const memberProgressCounts = useMemo(() => {
+    return state.members.map((m) => {
+      const count = journeyExpenses.filter((exp) =>
+        exp.contributions.some((c) => c.memberId === m.id)
+      ).length;
+      return { member: m, count };
+    });
+  }, [journeyExpenses, state.members]);
 
   // Live side-by-side refund/due preview as the user types OR based on saved contribution
   const myLiveRefund = useMemo(() => {
-    if (!expense) return null;
+    if (!expense || isInvalidInput) return null;
     return computeLiveRefundPreview(expense, activeMemberId, enteredPoisha);
-  }, [activeMemberId, enteredPoisha, expense]);
+  }, [activeMemberId, enteredPoisha, expense, isInvalidInput]);
+
+  // Detailed Bangla settlement explanation when finalized
+  const finalizedExplanation = useMemo(() => {
+    if (!detail.isFinalized || detail.suggestedTransfers.length === 0) return null;
+    const receivers = detail.memberEntries.filter((e) => (e.balancePoisha ?? 0) > 0);
+    const payers = detail.memberEntries.filter((e) => (e.balancePoisha ?? 0) < 0);
+    const recText = receivers
+      .map((r) => `${bnMemberName(r.memberId)} নিজের ভাগের চেয়ে ${formatBDT(r.balancePoisha ?? 0)} বেশি দিয়েছেন`)
+      .join(', ');
+    const payText = payers
+      .map((p) => `${bnMemberName(p.memberId)} (${formatBDT(Math.abs(p.balancePoisha ?? 0))})`)
+      .join(', ');
+    return `${recText}। ${payText} তাদের বাকি টাকা পরিশোধ করলে সবার হিসাব সমান হয়ে যাবে।`;
+  }, [detail]);
 
   const handleSave = async (overridePoisha?: number) => {
+    if (overridePoisha === undefined && isInvalidInput) {
+      pushToast({ title: 'সঠিক সংখ্যা লিখুন', description: 'নেগেটিভ সংখ্যা বা অবৈধ অক্ষর গ্রহণযোগ্য নয়।', tone: 'warning' });
+      return;
+    }
     const val = overridePoisha !== undefined ? overridePoisha : enteredPoisha;
     if (val === null || val < 0) {
       pushToast({ title: 'সঠিক টাকার পরিমাণ লিখুন', description: '৳0 বা যেকোনো ধনাত্মক সংখ্যা দিন।', tone: 'warning' });
@@ -115,6 +163,7 @@ export function ExpenseDetailPage() {
     try {
       await submitMemberContribution(expense.id, activeMemberId, val);
       setMyAmountInput(String(poishaToBdt(val)));
+      setInputDirty(false);
       setSavedNotice(`${activeName}-এর নামে ${formatBDT(val)} সেভ হয়েছে!`);
     } catch (err) {
       pushToast({ title: 'সেভ করা যায়নি', description: err instanceof Error ? err.message : 'সমস্যা হয়েছে', tone: 'error' });
@@ -246,20 +295,44 @@ export function ExpenseDetailPage() {
           </div>
         </div>
 
-        {/* Big Group Total & Equal Share */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-4">
-            <p className="text-[11px] text-slate-400 font-semibold">মোট গ্রুপ খরচ</p>
-            <p className="tabular-nums-bdt text-2xl sm:text-3xl font-extrabold text-white mt-1">
+        {/* Big Group Total, Member Count & Equal Share */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] text-slate-400 font-semibold">মোট খরচ</p>
+            <p className="tabular-nums-bdt text-lg sm:text-2xl font-extrabold text-white mt-1">
               {formatBDT(detail.groupTotalPoisha)}
             </p>
           </div>
-          <div className="rounded-2xl bg-gradient-to-br from-cyan-500/15 to-violet-500/15 border border-cyan-400/25 p-4">
-            <p className="text-[11px] text-cyan-200 font-semibold">সমান ভাগ (৪ জন)</p>
-            <p className="tabular-nums-bdt text-2xl sm:text-3xl font-extrabold text-cyan-300 mt-1">
+          <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] text-slate-400 font-semibold">মোট সদস্য</p>
+            <p className="text-lg sm:text-2xl font-extrabold text-slate-100 mt-1">
+              ৪ জন
+            </p>
+          </div>
+          <div className="rounded-2xl bg-gradient-to-br from-cyan-500/15 to-violet-500/15 border border-cyan-400/25 p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] text-cyan-200 font-semibold">প্রত্যেকের ভাগ</p>
+            <p className="tabular-nums-bdt text-lg sm:text-2xl font-extrabold text-cyan-300 mt-1">
               {formatBDT(detail.equalSharePoisha)}
             </p>
           </div>
+        </div>
+
+        <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+          {titleBn}-এর মোট খরচ <strong className="text-white">{formatBDT(detail.groupTotalPoisha)}</strong> চারজনের মধ্যে সমানভাবে ভাগ করা হবে। প্রত্যেকের নিজের অংশ{' '}
+          <strong className="text-cyan-300">{formatBDT(detail.equalSharePoisha)}</strong>।
+        </p>
+
+        {/* Group progress pill strip across all expenses */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/[0.07]">
+          {memberProgressCounts.map(({ member, count }) => (
+            <span
+              key={member.id}
+              className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] border border-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-slate-200"
+            >
+              <span>{bnMemberName(member.id, member.name)}:</span>
+              <span className="tabular-nums-bdt text-cyan-300">{count}/{journeyExpenses.length}</span>
+            </span>
+          ))}
         </div>
 
         {noteBn && (
@@ -280,16 +353,25 @@ export function ExpenseDetailPage() {
                 জমা দিচ্ছেন: {activeName}
               </p>
               <h3 className="font-display text-base sm:text-lg font-bold text-white">
-                এই খরচে তুমি কত টাকা দিয়েছো?
+                তুমি এই খরচের জন্য কত টাকা দিয়েছো?
               </h3>
               <p className="text-xs text-slate-400">
-                নিজে টাকা না দিয়ে থাকলে ৳0 সিলেক্ট করো (অন্যের প্রোফাইলে এন্ট্রি হবে না)।
+                এই খরচের জন্য তুমি বাস্তবে যত টাকা দিয়েছো, শুধু সেই পরিমাণ টাকা এখানে লিখবে। নিজে না দিলে ৳0 দাও।
               </p>
             </div>
           </div>
-          <span title="শুধু তোমার নির্বাচিত প্রোফাইলে সেভ হবে" className="shrink-0">
-            <Lock className="h-4 w-4 text-slate-500" />
-          </span>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            {hasUnsavedChanges ? (
+              <Badge tone="amber">অসংরক্ষিত</Badge>
+            ) : savedPoisha !== null ? (
+              <Badge tone="emerald">সংরক্ষিত ✓</Badge>
+            ) : (
+              <Badge tone="slate">জমা হয়নি</Badge>
+            )}
+            <span title="শুধু তোমার নির্বাচিত প্রোফাইলে সেভ হবে">
+              <Lock className="h-3.5 w-3.5 text-slate-500" />
+            </span>
+          </div>
         </div>
 
         {/* Input */}
@@ -303,35 +385,54 @@ export function ExpenseDetailPage() {
             value={myAmountInput}
             onChange={(e) => {
               setMyAmountInput(e.target.value);
+              setInputDirty(true);
               setSavedNotice(null);
             }}
-            placeholder="টাকার পরিমাণ লিখো (বা 0)"
-            className="w-full rounded-2xl bg-[#070C17]/80 border border-cyan-400/35 pl-11 pr-4 py-4 text-2xl sm:text-3xl font-extrabold tabular-nums-bdt text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/20"
+            placeholder="এখানে তোমার দেওয়া টাকার পরিমাণ লিখো"
+            className={`w-full rounded-2xl bg-[#070C17]/80 border pl-11 pr-20 py-4 text-xl sm:text-2xl font-extrabold tabular-nums-bdt text-white placeholder:text-sm placeholder:font-normal placeholder:text-slate-500 focus:outline-none focus:ring-2 ${
+              isInvalidInput
+                ? 'border-rose-400/70 focus:border-rose-300 focus:ring-rose-400/20'
+                : 'border-cyan-400/35 focus:border-cyan-300 focus:ring-cyan-400/20'
+            }`}
           />
+          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-lg bg-white/[0.08] border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200">
+            ৳ BDT
+          </span>
         </div>
 
-        {/* Live Side-by-Side Refund / Payback & Exact Names Breakdown */}
+        {isInvalidInput && (
+          <p className="text-xs font-semibold text-rose-300 flex items-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            দয়া করে ০ বা তার বেশি একটি সঠিক সংখ্যা লিখুন (নেগেটিভ সংখ্যা গ্রহণযোগ্য নয়)।
+          </p>
+        )}
+
+        {/* Instant Detailed Personal Balance Explanation (3 clear states) */}
         {myLiveRefund && (
           <div
-            className={`rounded-2xl border p-3.5 space-y-2 ${
+            className={`rounded-2xl border p-4 space-y-2.5 ${
               myLiveRefund.deltaPoisha > 0
                 ? 'border-emerald-400/35 bg-emerald-500/12'
                 : myLiveRefund.deltaPoisha < 0
                 ? 'border-rose-400/35 bg-rose-500/12'
-                : 'border-cyan-400/25 bg-cyan-500/10'
+                : 'border-cyan-400/30 bg-cyan-500/10'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-medium text-slate-200">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <h4 className="font-display text-sm sm:text-base font-extrabold text-white">
                   {myLiveRefund.deltaPoisha > 0
-                    ? `এক্সট্রা দিয়েছো! তুমি ফেরত পাবে`
+                    ? 'তুমি অতিরিক্ত টাকা দিয়েছো!'
                     : myLiveRefund.deltaPoisha < 0
-                    ? `সমান ভাগের চেয়ে কম দিয়েছো! তোমাকে দিতে হবে`
-                    : `তোমার সমান ৪ ভাগের হিসাব সম্পূর্ণ মিলে গেছে`}
-                </p>
-                <p className="text-[10px] text-slate-300/80">
-                  তোমার জমা {formatBDT(myLiveRefund.paidPoisha)} − সমান ভাগ {formatBDT(myLiveRefund.equalSharePoisha)}
+                    ? 'তোমার হিসাব'
+                    : 'তোমার হিসাব সম্পূর্ণ!'}
+                </h4>
+                <p className="text-[11px] text-slate-200/90">
+                  {myLiveRefund.deltaPoisha > 0
+                    ? 'অতিরিক্ত পাওনার হিসাব'
+                    : myLiveRefund.deltaPoisha < 0
+                    ? 'আরও দিতে হবে'
+                    : 'বাকি দিতে হবে ৳0 · অতিরিক্ত পাওনা ৳0'}
                 </p>
               </div>
               <span
@@ -345,19 +446,62 @@ export function ExpenseDetailPage() {
               >
                 {myLiveRefund.deltaPoisha === 0
                   ? '৳0'
-                  : formatBDT(myLiveRefund.deltaPoisha, { signed: true })}
+                  : formatBDT(Math.abs(myLiveRefund.deltaPoisha))}
               </span>
             </div>
+
+            {/* Structured personal summary numbers */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <div className="rounded-xl bg-black/25 border border-white/10 px-3 py-2">
+                <p className="text-[10px] text-slate-400">তোমার নিজের ভাগ</p>
+                <p className="tabular-nums-bdt font-bold text-white">{formatBDT(myLiveRefund.equalSharePoisha)}</p>
+              </div>
+              <div className="rounded-xl bg-black/25 border border-white/10 px-3 py-2">
+                <p className="text-[10px] text-slate-400">তুমি দিয়েছো</p>
+                <p className="tabular-nums-bdt font-bold text-white">{formatBDT(myLiveRefund.paidPoisha)}</p>
+              </div>
+              <div className="col-span-2 sm:col-span-1 rounded-xl bg-black/25 border border-white/10 px-3 py-2">
+                <p className="text-[10px] text-slate-400">
+                  {myLiveRefund.deltaPoisha > 0
+                    ? 'তোমার ফেরত পাওনা'
+                    : myLiveRefund.deltaPoisha < 0
+                    ? 'তোমার আরও দিতে হবে'
+                    : 'অবস্থা'}
+                </p>
+                <p
+                  className={`tabular-nums-bdt font-extrabold ${
+                    myLiveRefund.deltaPoisha > 0
+                      ? 'text-emerald-300'
+                      : myLiveRefund.deltaPoisha < 0
+                      ? 'text-rose-300'
+                      : 'text-cyan-200'
+                  }`}
+                >
+                  {myLiveRefund.deltaPoisha === 0
+                    ? 'সমান (৳0)'
+                    : formatBDT(Math.abs(myLiveRefund.deltaPoisha))}
+                </p>
+              </div>
+            </div>
+
+            {/* Warm Bangla Explanation Sentence */}
+            <p className="text-xs leading-relaxed text-slate-100/95">
+              {myLiveRefund.deltaPoisha > 0
+                ? `তোমার নিজের অংশ ছিল ${formatBDT(myLiveRefund.equalSharePoisha)}, কিন্তু তুমি দিয়েছো ${formatBDT(myLiveRefund.paidPoisha)}। তাই তুমি অতিরিক্ত ${formatBDT(myLiveRefund.deltaPoisha)} দিয়েছো। অন্য সদস্যদের প্রকৃত অবদানের ভিত্তিতে এই টাকা সমন্বয় করা হবে।`
+                : myLiveRefund.deltaPoisha < 0
+                ? `তোমার নিজের অংশ ${formatBDT(myLiveRefund.equalSharePoisha)}। তুমি এখন পর্যন্ত ${formatBDT(myLiveRefund.paidPoisha)} দিয়েছো। তাই তোমার আরও ${formatBDT(Math.abs(myLiveRefund.deltaPoisha))} দেওয়া বাকি।`
+                : `তুমি তোমার নিজের অংশের পুরো টাকা (${formatBDT(myLiveRefund.equalSharePoisha)}) দিয়ে দিয়েছো। এই খরচে তোমার আর কোনো টাকা দেওয়া বা ফেরত নেওয়া বাকি নেই।`}
+            </p>
 
             {myLiveRefund.counterparties.length > 0 && (
               <div className="pt-2 border-t border-white/10 space-y-1.5">
                 <p className="text-[11px] font-semibold text-white">
                   {myLiveRefund.deltaPoisha > 0
-                    ? 'সমান ৪ ভাগ করতে যাদের কাছ থেকে টাকা নেবে:'
+                    ? 'কার কাছ থেকে কত টাকা পাবে?'
                     : 'সমান ৪ ভাগ করতে যাকে টাকা দেবে:'}{' '}
                   {myLiveRefund.isPreview && (
                     <span className="text-[10px] font-normal text-amber-200">
-                      (প্রাক্কলিত — ৪ জনের জমা শেষ হলে চূড়ান্ত হবে)
+                      (প্রাক্কলিত — ৪ জনের তথ্য সম্পূর্ণ হলে চূড়ান্ত হবে)
                     </span>
                   )}
                 </p>
@@ -402,14 +546,20 @@ export function ExpenseDetailPage() {
           </button>
           <button
             type="button"
-            onClick={() => setMyAmountInput(String(poishaToBdt(detail.equalSharePoisha)))}
+            onClick={() => {
+              setMyAmountInput(String(poishaToBdt(detail.equalSharePoisha)));
+              setInputDirty(true);
+            }}
             className="rounded-xl border border-cyan-400/30 bg-cyan-500/12 hover:bg-cyan-500/22 px-3.5 py-2 text-xs font-semibold text-cyan-200 cursor-pointer transition"
           >
             সমান ভাগ ({formatBDT(detail.equalSharePoisha)})
           </button>
           <button
             type="button"
-            onClick={() => setMyAmountInput(String(poishaToBdt(detail.groupTotalPoisha)))}
+            onClick={() => {
+              setMyAmountInput(String(poishaToBdt(detail.groupTotalPoisha)));
+              setInputDirty(true);
+            }}
             className="rounded-xl border border-violet-400/30 bg-violet-500/12 hover:bg-violet-500/22 px-3.5 py-2 text-xs font-semibold text-violet-200 cursor-pointer transition"
           >
             পুরো খরচ দিয়েছি ({formatBDT(detail.groupTotalPoisha)})
@@ -457,7 +607,7 @@ export function ExpenseDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-base sm:text-lg font-bold text-white">
-              লাইভ জমার অবস্থা ({detail.submittedCount}/4)
+              এই খরচে সবার অবদান ({detail.submittedCount}/4)
             </h3>
             <p className="text-xs text-slate-400">
               মোট জমা:{' '}
@@ -485,12 +635,31 @@ export function ExpenseDetailPage() {
           )}
         </div>
 
+        {/* Group Total Verification States (A / B / C) + Missing Members Banner */}
+        {detail.overallStatus === 'verified' && (
+          <div className="rounded-2xl border border-emerald-400/35 bg-emerald-500/12 p-3.5 text-xs text-emerald-100 flex items-start gap-2.5">
+            <CheckCircle2 className="h-4.5 w-4.5 shrink-0 mt-0.5 text-emerald-300" />
+            <span>
+              <strong>সবাই মিলে ঠিক যত টাকা খরচ হয়েছে, তত টাকাই দিয়েছে। হিসাব মিলেছে!</strong>
+            </span>
+          </div>
+        )}
+
+        {missingMemberNames.length > 0 && (
+          <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5 text-xs text-amber-100 flex items-start gap-2.5">
+            <Clock className="h-4.5 w-4.5 shrink-0 mt-0.5 text-amber-300" />
+            <span>
+              <strong>{missingMemberNames.join(', ')}</strong>-এর অবদানের তথ্য এখনো পাওয়া যায়নি। চারজনের তথ্য সম্পূর্ণ হলে চূড়ান্ত হিসাব দেখানো হবে।
+            </span>
+          </div>
+        )}
+
         {detail.overallStatus === 'needs_attention_overpaid' && (
           <div className="rounded-2xl border border-rose-400/35 bg-rose-500/12 p-3.5 text-xs text-rose-200 flex items-start gap-2.5">
             <ShieldAlert className="h-4.5 w-4.5 shrink-0 mt-0.5 text-rose-300" />
             <span>
-              <strong>অতিরিক্ত জমার সতর্কতা:</strong> মোট জমা ({formatBDT(detail.submittedSumPoisha)}) খরচের চেয়ে{' '}
-              <strong className="tabular-nums-bdt">{formatBDT(Math.abs(detail.remainingPoisha))}</strong> বেশি। যাচাই না হওয়া পর্যন্ত নিষ্পত্তি স্থগিত আছে।
+              <strong>যাচাই প্রয়োজন:</strong> মোট খরচের চেয়ে{' '}
+              <strong className="tabular-nums-bdt">{formatBDT(Math.abs(detail.remainingPoisha))}</strong> বেশি জমা হয়েছে। অনুগ্রহ করে অবদান ও খরচের তথ্য যাচাই করো।
             </span>
           </div>
         )}
@@ -499,8 +668,8 @@ export function ExpenseDetailPage() {
           <div className="rounded-2xl border border-amber-400/35 bg-amber-500/12 p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
             <AlertTriangle className="h-4.5 w-4.5 shrink-0 mt-0.5 text-amber-300" />
             <span>
-              <strong>মনোযোগ প্রয়োজন:</strong> ৪ জনই জমা দিয়েছেন, কিন্তু মোট জমা{' '}
-              <strong className="tabular-nums-bdt">{formatBDT(detail.remainingPoisha)}</strong> কম আছে। দয়া করে সবার হিসাব মিলিয়ে নিন।
+              <strong>কম জমা হয়েছে:</strong> মোট খরচের তুলনায় এখনো{' '}
+              <strong className="tabular-nums-bdt">{formatBDT(detail.remainingPoisha)}</strong> কম জমা হয়েছে। হিসাব সম্পূর্ণ করতে বাকি টাকা পরিশোধ করতে হবে।
             </span>
           </div>
         )}
@@ -522,12 +691,18 @@ export function ExpenseDetailPage() {
                 : 'amber';
             const statusLabel =
               entry.status === 'verified'
-                ? 'যাচাইকৃত'
+                ? 'নিশ্চিত'
                 : entry.status === 'updated'
                 ? 'আপডেট করেছেন'
                 : entry.status === 'submitted'
-                ? 'জমা দিয়েছেন'
+                ? entry.amountPoisha === 0
+                  ? 'জমা ৳0'
+                  : 'জমা দিয়েছেন'
                 : 'অপেক্ষমান';
+            const shareBarPct =
+              isWaiting || entry.equalSharePoisha <= 0
+                ? 0
+                : Math.min(100, Math.round(((entry.amountPoisha ?? 0) / entry.equalSharePoisha) * 100));
 
             return (
               <div
@@ -597,6 +772,22 @@ export function ExpenseDetailPage() {
                   </div>
                 </div>
 
+                {/* Progress bar relative to equal share */}
+                <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      isWaiting
+                        ? 'bg-slate-600/40'
+                        : (entry.amountPoisha ?? 0) > entry.equalSharePoisha
+                        ? 'bg-emerald-400'
+                        : (entry.amountPoisha ?? 0) === entry.equalSharePoisha
+                        ? 'bg-cyan-400'
+                        : 'bg-amber-400'
+                    }`}
+                    style={{ width: `${shareBarPct}%` }}
+                  />
+                </div>
+
                 {isOrganizer && !isMe && (
                   <div className="flex justify-end">
                     {adminTargetId === m.id ? (
@@ -654,7 +845,7 @@ export function ExpenseDetailPage() {
             <div>
               <h3 className="font-display text-lg font-bold text-white flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                এই খরচের নিষ্পত্তি (কে কাকে দেবে)
+                সবার হিসাব সমান করতে যা করতে হবে
               </h3>
               <p className="text-xs text-slate-400">
                 সবচেয়ে কম লেনদেন — এটি নতুন খরচ হিসেবে কখনো যোগ হবে না।
@@ -662,6 +853,12 @@ export function ExpenseDetailPage() {
             </div>
             <Badge tone="emerald">চূড়ান্ত</Badge>
           </div>
+
+          {finalizedExplanation && (
+            <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-xs text-emerald-100 leading-relaxed">
+              {finalizedExplanation}
+            </div>
+          )}
 
           {detail.suggestedTransfers.length === 0 ? (
             <p className="text-sm font-semibold text-emerald-300">
