@@ -326,7 +326,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <CloudOff className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
                 <p className="text-amber-100 leading-snug">
                   <strong className="text-amber-200">অন্য ফোনে অটো-সিঙ্ক চালু নেই (Local Mode):</strong>{' '}
-                  Firebase ক্লাউড কানেক্ট না হওয়া পর্যন্ত খরচ শুধু এই ফোনেই সেভ হবে।
+                  Cloud ডাটাবেস (Supabase / Firebase) কানেক্ট না হওয়া পর্যন্ত খরচ শুধু এই ফোনেই সেভ হবে।
                 </p>
               </div>
               <button

@@ -29,6 +29,13 @@ import {
 import { createId, generateInviteCode, getTourDateISO } from '../lib/format';
 import { createInitialTripState, DEFAULT_TRIP_ID } from '../data/seedData';
 import { getFirebaseServices, isFirebaseConfigured, signOutFirebase } from '../services/firebase';
+import { ensureSupabaseSession, isSupabaseConfigured } from '../services/supabase';
+import {
+  executeSupabaseOperation,
+  fetchSupabaseTripState,
+  joinOrCreateSupabaseTrip,
+  subscribeToSupabaseTrip
+} from '../services/supabaseRepo';
 import {
   createOrSeedCloudTrip,
   executeCloudOperation,
@@ -143,7 +150,9 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const tabSenderIdRef = useRef(createId('tab'));
   const channelRef = useRef<BroadcastChannel | null>(null);
-  const syncMode: 'cloud' | 'local' = isFirebaseConfigured && authUser ? 'cloud' : 'local';
+  const [supabaseReady, setSupabaseReady] = useState(false);
+  const useSupabase = isSupabaseConfigured;
+  const syncMode: 'cloud' | 'local' = (useSupabase && supabaseReady) || (isFirebaseConfigured && authUser) ? 'cloud' : 'local';
 
   const pushToast = useCallback((toast: Omit<ToastItem, 'id'>) => {
     const id = createId('toast');
@@ -248,9 +257,109 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // 4b. Auto-connect Supabase Free Real-Time Cloud Sync (zero-password anonymous JWT + RLS)
+  useEffect(() => {
+    if (!useSupabase || !hydrated) return;
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+
+    (async () => {
+      try {
+        const user = await ensureSupabaseSession();
+        if (!user || cancelled) return;
+
+        // Allow URL deep-link ?room=CODE or default room TM4-COXS
+        const urlRoom = new URLSearchParams(window.location.search).get('room') || new URLSearchParams(window.location.search).get('join');
+        const inviteCode = (urlRoom || state.trip.inviteCode || 'TM4-COXS').trim().toUpperCase();
+
+        const { tripId } = await joinOrCreateSupabaseTrip(inviteCode, activeMemberId, state, user.id);
+        if (cancelled) return;
+
+        setActiveTripId(tripId);
+        await setMeta('activeTripId', tripId);
+
+        const remoteState = await fetchSupabaseTripState(tripId);
+        if (cancelled) return;
+        if (remoteState?.trip) {
+          setState((prev) => ({
+            ...prev,
+            trip: remoteState.trip!,
+            members: remoteState.members && remoteState.members.length > 0 ? remoteState.members : prev.members,
+            expenses: remoteState.expenses && remoteState.expenses.length > 0 ? remoteState.expenses : prev.expenses,
+            settlements: remoteState.settlements ?? prev.settlements,
+            itinerary: remoteState.itinerary && remoteState.itinerary.length > 0 ? remoteState.itinerary : prev.itinerary,
+            activities: remoteState.activities ?? prev.activities,
+            auditLog: remoteState.auditLog ?? prev.auditLog,
+            notes: remoteState.notes && remoteState.notes.length > 0 ? remoteState.notes : prev.notes,
+            checklist: remoteState.checklist && remoteState.checklist.length > 0 ? remoteState.checklist : prev.checklist,
+            gallery: remoteState.gallery && remoteState.gallery.length > 0 ? remoteState.gallery : prev.gallery
+          }));
+          setLastSyncedAt(new Date().toISOString());
+        }
+
+        unsub = subscribeToSupabaseTrip(tripId, {
+          onTripUpdate: (trip) => {
+            setState((prev) => ({ ...prev, trip }));
+            setLastSyncedAt(new Date().toISOString());
+          },
+          onEntityChange: (event, entityType, entityId, payload) => {
+            setLastSyncedAt(new Date().toISOString());
+            setState((prev) => {
+              const mergeList = <T extends { id: string }>(list: T[]): T[] => {
+                if (event === 'DELETE') return list.filter((i) => i.id !== entityId);
+                const item = payload as T;
+                const exists = list.some((i) => i.id === entityId);
+                return exists ? list.map((i) => (i.id === entityId ? item : i)) : [item, ...list];
+              };
+              switch (entityType) {
+                case 'member': return { ...prev, members: mergeList(prev.members) };
+                case 'expense': return { ...prev, expenses: mergeList(prev.expenses) };
+                case 'settlement': return { ...prev, settlements: mergeList(prev.settlements) };
+                case 'itinerary': return { ...prev, itinerary: mergeList(prev.itinerary) };
+                case 'activity':
+                  return {
+                    ...prev,
+                    activities: mergeList(prev.activities).sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+                  };
+                case 'audit':
+                  return {
+                    ...prev,
+                    auditLog: mergeList(prev.auditLog).sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+                  };
+                case 'note':
+                  return {
+                    ...prev,
+                    notes: mergeList(prev.notes).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt))
+                  };
+                case 'checklist': return { ...prev, checklist: mergeList(prev.checklist) };
+                case 'gallery':
+                  return {
+                    ...prev,
+                    gallery: mergeList(prev.gallery).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                  };
+                default: return prev;
+              }
+            });
+          }
+        });
+
+        setSupabaseReady(true);
+        setCloudError(null);
+      } catch (err) {
+        console.error('Supabase live sync error:', err);
+        setCloudError(err instanceof Error ? err.message : 'Cloud sync connection failed');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
+  }, [useSupabase, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 5. Real-time Firestore subscription when signed in & configured
   useEffect(() => {
-    if (syncMode !== 'cloud' || !activeTripId) return;
+    if (useSupabase || syncMode !== 'cloud' || !activeTripId) return;
     setCloudError(null);
 
     const unsub = subscribeToCloudTrip(activeTripId, {
@@ -316,7 +425,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
     for (const op of queue) {
       try {
-        await executeCloudOperation(activeTripId, op);
+        if (useSupabase) {
+          await executeSupabaseOperation(activeTripId, op, activeMemberId);
+        } else {
+          await executeCloudOperation(activeTripId, op);
+        }
         await deleteQueueOperation(op.id);
         syncedCount++;
       } catch (err) {
@@ -397,7 +510,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         try {
-          await executeCloudOperation(activeTripId, fullOp);
+          if (useSupabase) {
+            await executeSupabaseOperation(activeTripId, fullOp, activeMemberId);
+          } else {
+            await executeCloudOperation(activeTripId, fullOp);
+          }
           setLastSyncedAt(new Date().toISOString());
         } catch (err) {
           await putQueueOperation({
@@ -492,6 +609,18 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     [activeMemberId, activeTripId]
   );
 
+  const writeSideLog = useCallback(
+    async (op: QueuedOperation) => {
+      if (syncMode !== 'cloud' || !isOnline) return;
+      if (useSupabase) {
+        await executeSupabaseOperation(activeTripId, op, activeMemberId).catch(() => {});
+      } else {
+        await executeCloudOperation(activeTripId, op).catch(() => {});
+      }
+    },
+    [activeMemberId, activeTripId, isOnline, syncMode, useSupabase]
+  );
+
   // --- CRUD Actions ---
   const upsertExpense = useCallback(
     async (expense: Expense, auditSummary?: string) => {
@@ -535,8 +664,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (syncMode === 'cloud' && isOnline) {
-        await executeCloudOperation(activeTripId, { id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
-        if (aud) await executeCloudOperation(activeTripId, { id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+        await writeSideLog({ id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now });
+        if (aud) await writeSideLog({ id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now });
       }
 
       pushToast({
@@ -545,7 +674,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         tone: !isOnline ? 'warning' : 'success'
       });
     },
-    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.expenses, syncMode]
+    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.expenses, syncMode, writeSideLog]
   );
 
   const deleteExpense = useCallback(
@@ -578,13 +707,13 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (syncMode === 'cloud' && isOnline) {
-        await executeCloudOperation(activeTripId, { id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
-        if (aud) await executeCloudOperation(activeTripId, { id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+        await writeSideLog({ id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now });
+        if (aud) await writeSideLog({ id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now });
       }
 
       pushToast({ title: 'Expense deleted', description: target.title, tone: 'info' });
     },
-    [activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.expenses, syncMode]
+    [activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.expenses, syncMode, writeSideLog]
   );
 
   const upsertSettlement = useCallback(
@@ -629,8 +758,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (syncMode === 'cloud' && isOnline) {
-        await executeCloudOperation(activeTripId, { id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
-        if (aud) await executeCloudOperation(activeTripId, { id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now }).catch(() => {});
+        await writeSideLog({ id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now });
+        if (aud) await writeSideLog({ id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now });
       }
 
       pushToast({
@@ -639,7 +768,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         tone: 'success'
       });
     },
-    [activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.members, state.settlements, syncMode]
+    [activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.members, state.settlements, syncMode, writeSideLog]
   );
 
   const upsertItineraryEvent = useCallback(
@@ -983,7 +1112,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     expenseModalPrefill,
     isOnline,
     syncMode,
-    isCloudConfigured: isFirebaseConfigured,
+    isCloudConfigured: isSupabaseConfigured || isFirebaseConfigured,
     authUser,
     lastSyncedAt,
     pendingQueue,
