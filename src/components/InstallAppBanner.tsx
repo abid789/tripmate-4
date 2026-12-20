@@ -86,20 +86,20 @@ export function InstallAppBanner({
 
   return (
     <div
-      className={`glass-card rounded-2xl border border-cyan-400/30 bg-gradient-to-r from-cyan-500/12 via-blue-500/10 to-violet-500/12 ${
+      className={`bg-white rounded-xl border border-[#E4E2DA] shadow-[0_1px_2px_rgba(24,33,30,0.03)] ${
         compact ? 'p-3' : 'p-4'
       } ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center shadow-lg">
-            <Smartphone className="h-4.5 w-4.5 text-[#18211E]" />
+          <div className="h-9 w-9 shrink-0 rounded-lg bg-[#E8F0EC] border border-[#D0DFD7] flex items-center justify-center">
+            <Smartphone className="h-4.5 w-4.5 text-[#143D32]" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-bold text-[#18211E] leading-tight">
+            <p className="text-[13px] font-semibold text-[#18211E] leading-tight">
               ফোনে ট্রিপমেট ৪ অ্যাপ ইনস্টল করুন
             </p>
-            <p className="text-[11px] text-cyan-200/85 truncate">
+            <p className="text-[11px] text-[#53605B] truncate mt-0.5">
               {canNativeInstall
                 ? 'এক ক্লিকে হোম স্ক্রিনে যোগ করুন — অটো-আপডেটসহ!'
                 : isIos

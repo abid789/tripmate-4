@@ -176,9 +176,11 @@ export function BudgetPage() {
                 <YAxis tick={{ fill: '#76827D', fontSize: 10 }} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E4E2DA', borderRadius: '10px', fontSize: '12px', color: '#18211E' }}
+                  labelStyle={{ color: '#18211E', fontWeight: 600 }}
+                  itemStyle={{ color: '#18211E' }}
                   formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
                 />
-                <Legend wrapperStyle={{ fontSize: '11px', color: '#53605B' }} />
+                <Legend wrapperStyle={{ fontSize: '11px' }} formatter={(val) => <span style={{ color: '#18211E', fontWeight: 500 }}>{val}</span>} />
                 <Bar dataKey="পরিকল্পিত" fill="#C9C5B9" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="আসল" fill="#143D32" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -199,9 +201,11 @@ export function BudgetPage() {
                 <YAxis tick={{ fill: '#76827D', fontSize: 10 }} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E4E2DA', borderRadius: '10px', fontSize: '12px', color: '#18211E' }}
+                  labelStyle={{ color: '#18211E', fontWeight: 600 }}
+                  itemStyle={{ color: '#18211E' }}
                   formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
                 />
-                <Legend wrapperStyle={{ fontSize: '11px', color: '#53605B' }} />
+                <Legend wrapperStyle={{ fontSize: '11px' }} formatter={(val) => <span style={{ color: '#18211E', fontWeight: 500 }}>{val}</span>} />
                 <Bar dataKey="পরিকল্পিত" fill="#D2CFC5" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="আসল" fill="#2F4858" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -222,9 +226,11 @@ export function BudgetPage() {
                 <YAxis tick={{ fill: '#76827D', fontSize: 10 }} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #E4E2DA', borderRadius: '10px', fontSize: '12px', color: '#18211E' }}
+                  labelStyle={{ color: '#18211E', fontWeight: 600 }}
+                  itemStyle={{ color: '#18211E' }}
                   formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
                 />
-                <Legend wrapperStyle={{ fontSize: '11px', color: '#53605B' }} />
+                <Legend wrapperStyle={{ fontSize: '11px' }} formatter={(val) => <span style={{ color: '#18211E', fontWeight: 500 }}>{val}</span>} />
                 <Bar dataKey="মোট জমা (অসম্পূর্ণসহ)" fill="#C6A969" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="যাচাইকৃত জমা" fill="#143D32" radius={[4, 4, 0, 0]} />
               </BarChart>

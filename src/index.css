@@ -334,3 +334,27 @@
 .tm-editorial-scope [class*="border-rose-400/"] {
   border-color: rgba(169, 58, 58, 0.28);
 }
+
+/* Native form controls & sliders harmonized to Warm Off-White / Forest Green */
+.tm-editorial-scope select,
+.tm-editorial-scope input[type="date"],
+.tm-editorial-scope input[type="time"] {
+  background-color: #FFFFFF !important;
+  color: #18211E !important;
+  border-color: #E4E2DA !important;
+}
+.tm-editorial-scope select option {
+  background-color: #FFFFFF;
+  color: #18211E;
+}
+.tm-editorial-scope input[type="range"] {
+  accent-color: #143D32;
+  background-color: #E4E2DA;
+}
+.tm-editorial-scope [class*="from-cyan-500/15"][class*="to-violet-500/15"],
+.tm-editorial-scope [class*="from-cyan-500/12"] {
+  background: #F2F6F4 !important;
+}
+.tm-editorial-scope .text-cyan-200\/85 {
+  color: #53605B !important;
+}
