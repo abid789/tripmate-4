@@ -34,6 +34,7 @@ import {
   executeSupabaseOperation,
   fetchSupabaseTripState,
   joinOrCreateSupabaseTrip,
+  seedMissingSupabaseEntities,
   subscribeToSupabaseTrip
 } from '../services/supabaseRepo';
 import {
@@ -281,6 +282,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         const remoteState = await fetchSupabaseTripState(tripId);
         if (cancelled) return;
         if (remoteState?.trip) {
+          // If the remote room has no expenses yet (first real device connecting), upload local state seamlessly!
+          if (!remoteState.expenses || remoteState.expenses.length === 0) {
+            await seedMissingSupabaseEntities(tripId, state, activeMemberId).catch(() => {});
+          }
           setState((prev) => ({
             ...prev,
             trip: remoteState.trip!,

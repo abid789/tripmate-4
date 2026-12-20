@@ -102,15 +102,25 @@ export async function joinOrCreateSupabaseTrip(
     throw tripInsertErr;
   }
 
-  // Insert creator membership so RLS authorizes subsequent entity writes
-  const { error: memErr } = await sb.from('tm4_trip_memberships').insert({
-    trip_id: tripId,
-    user_id: userUid,
-    member_id: memberId
+  // Authorize creator via SECURITY DEFINER RPC (never hits RLS chicken-and-egg)
+  const { error: memErr } = await sb.rpc('tm4_join_trip_with_code', {
+    p_invite_code: normalized,
+    p_member_id: memberId
   });
-  if (memErr && memErr.code !== '23505') throw memErr;
+  if (memErr) throw memErr;
 
-  // Seed all entities in one batch upsert
+  await seedMissingSupabaseEntities(tripId, seedState, memberId);
+  return { tripId, created: true };
+}
+
+/** Upsert all trip entities into Supabase (used on room creation or when remote entities are empty). */
+export async function seedMissingSupabaseEntities(
+  tripId: string,
+  seedState: TripState,
+  memberId: MemberId
+): Promise<void> {
+  const sb = requireClient();
+
   const rows: Omit<EntityRow, 'updated_at'>[] = [
     ...seedState.members.map((m) => ({
       trip_id: tripId,
@@ -182,8 +192,6 @@ export async function joinOrCreateSupabaseTrip(
     onConflict: 'trip_id,entity_type,entity_id'
   });
   if (seedErr) throw seedErr;
-
-  return { tripId, created: true };
 }
 
 /** Load the complete current snapshot of a trip from Supabase Postgres. */
