@@ -181,6 +181,26 @@ export function exportTripReportPDF(
     })
   });
 
+  // Day-wise spending breakdown
+  const afterCat = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 20;
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Day-wise Spending (Planned vs Actual)', 40, afterCat);
+
+  autoTable(doc, {
+    startY: afterCat + 10,
+    theme: 'grid',
+    headStyles: { fillColor: [13, 21, 38], textColor: [226, 232, 240] },
+    styles: { fontSize: 9, cellPadding: 5 },
+    head: [['Day', 'Date', 'Planned Budget', 'Actual Confirmed']],
+    body: [1, 2, 3, 4, 5].map((day) => [
+      `Day ${day}`,
+      formatShortTourDate(trip.tourYear, trip.tourMonth, day),
+      formatBDT(summary.byDay[day]?.plannedPoisha ?? 0).replace('৳', 'BDT '),
+      formatBDT(summary.byDay[day]?.actualPoisha ?? 0).replace('৳', 'BDT ')
+    ])
+  });
+
   // Detailed expense list on new page
   doc.addPage();
   doc.setTextColor(15, 23, 42);

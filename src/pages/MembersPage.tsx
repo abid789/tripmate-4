@@ -7,6 +7,7 @@ import { bnCategory, bnExpenseTitle, bnMemberName, bnMemberTagline } from '../li
 import type { ExpenseCategory } from '../types/tripmate';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
+import { FunBadgesCard } from '../components/FunBadgesCard';
 
 export function MembersPage() {
   const {
@@ -102,6 +103,14 @@ export function MembersPage() {
       </div>
 
       {/* Selected Member Hero Profile */}
+      <FunBadgesCard
+        member={member}
+        allMembers={state.members}
+        expenses={state.expenses}
+        gallery={state.gallery}
+        checklist={state.checklist}
+      />
+
       <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/12">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">

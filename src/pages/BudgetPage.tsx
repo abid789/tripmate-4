@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Download, PieChart, Save } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts';
 import { useTrip } from '../store/TripContext';
 import { ALL_CATEGORIES, bdtToPoisha, poishaToBdt } from '../lib/finance';
 import { exportTripReportPDF } from '../lib/export';
 import { formatBDT } from '../lib/format';
-import { bnCategory, bnDayOrdinal } from '../lib/i18nBn';
+import { bnCategory, bnDayOrdinal, bnMemberName } from '../lib/i18nBn';
 import { Badge } from '../components/ui/Badge';
 
 export function BudgetPage() {
@@ -18,6 +28,40 @@ export function BudgetPage() {
     summary.totalPlannedPoisha > 0
       ? Math.round((summary.totalConfirmedSharedPoisha / summary.totalPlannedPoisha) * 100)
       : 0;
+
+  // Read-only derived analytics data (never creates duplicate records)
+  const dayChartData = [1, 2, 3, 4, 5].map((day) => ({
+    name: `দিন ${day}`,
+    পরিকল্পিত: Math.round(poishaToBdt(summary.byDay[day]?.plannedPoisha ?? 0)),
+    আসল: Math.round(poishaToBdt(summary.byDay[day]?.actualPoisha ?? 0))
+  }));
+
+  const categoryChartData = ALL_CATEGORIES.filter(
+    (cat) => summary.byCategory[cat].plannedPoisha > 0 || summary.byCategory[cat].actualPoisha > 0
+  ).map((cat) => ({
+    name: bnCategory(cat),
+    পরিকল্পিত: Math.round(poishaToBdt(summary.byCategory[cat].plannedPoisha)),
+    আসল: Math.round(poishaToBdt(summary.byCategory[cat].actualPoisha))
+  }));
+
+  const memberContribChartData = state.members.map((m) => {
+    const rawSubmitted = state.expenses
+      .filter((e) => e.isShared)
+      .reduce(
+        (sum, e) =>
+          sum +
+          e.contributions
+            .filter((c) => c.memberId === m.id)
+            .reduce((s, c) => s + c.amountPoisha, 0),
+        0
+      );
+    const verified = summary.memberBalances.find((b) => b.memberId === m.id)?.totalPaidPoisha ?? 0;
+    return {
+      name: bnMemberName(m.id, m.name),
+      'মোট জমা (অসম্পূর্ণসহ)': Math.round(poishaToBdt(rawSubmitted)),
+      'যাচাইকৃত জমা': Math.round(poishaToBdt(verified))
+    };
+  });
 
   const startEdit = () => {
     const map: Record<string, string> = {};
@@ -117,7 +161,79 @@ export function BudgetPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5 text-xs">
+      {/* Smart Spending Analytics (Recharts, strictly read-only derived from existing records) */}
+      <section className="grid lg:grid-cols-2 gap-4">
+        <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-3 border border-white/10">
+          <div>
+            <h3 className="font-display text-sm sm:text-base font-bold text-white">দিন অনুযায়ী খরচ (পরিকল্পিত বনাম আসল)</h3>
+            <p className="text-[11px] text-slate-400">নিশ্চিত আসল খরচ ছাড়া পরিকল্পিত বাজেট আসল হিসেবে ধরা হয় না।</p>
+          </div>
+          <div className="h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dayChartData} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+                <XAxis dataKey="name" tick={{ fill: '#cbd5e1', fontSize: 11 }} />
+                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px', fontSize: '11px' }}
+                  formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px' }} />
+                <Bar dataKey="পরিকল্পিত" fill="#38bdf8" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="আসল" fill="#34d399" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-3 border border-white/10">
+          <div>
+            <h3 className="font-display text-sm sm:text-base font-bold text-white">খাত অনুযায়ী খরচ</h3>
+            <p className="text-[11px] text-slate-400">পরিকল্পিত বাজেট বনাম নিশ্চিত আসল ব্যয়</p>
+          </div>
+          <div className="h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={categoryChartData} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+                <XAxis dataKey="name" tick={{ fill: '#cbd5e1', fontSize: 10 }} />
+                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px', fontSize: '11px' }}
+                  formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px' }} />
+                <Bar dataKey="পরিকল্পিত" fill="#818cf8" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="আসল" fill="#2dd4bf" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-3 border border-white/10 lg:col-span-2">
+          <div>
+            <h3 className="font-display text-sm sm:text-base font-bold text-white">সদস্যভিত্তিক জমা তুলনা (যাচাইকৃত বনাম অসম্পূর্ণসহ)</h3>
+            <p className="text-[11px] text-slate-400">৪ জনের জমা শেষ না হওয়া পর্যন্ত সেগুলো "অসম্পূর্ণসহ মোট জমা" হিসেবে আলাদা দেখানো হয়েছে।</p>
+          </div>
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={memberContribChartData} margin={{ top: 6, right: 12, left: -12, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+                <XAxis dataKey="name" tick={{ fill: '#cbd5e1', fontSize: 11 }} />
+                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px', fontSize: '11px' }}
+                  formatter={(v: number) => `৳${v.toLocaleString('en-IN')}`}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px' }} />
+                <Bar dataKey="মোট জমা (অসম্পূর্ণসহ)" fill="#f59e0b" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="যাচাইকৃত জমা" fill="#10b981" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5 text-xs">
           <div className="flex items-center gap-2 text-slate-300">
             <AlertTriangle className="h-4 w-4 text-amber-300" />
             <span>খরচ <strong className="text-white">{alertPct}%</strong> ছাড়ালে সতর্কবার্তা দেখাবে</span>

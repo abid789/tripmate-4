@@ -15,6 +15,7 @@ import {
   MapStop,
   Member,
   MemberId,
+  NotificationCategory,
   PageId,
   QueuedOperation,
   SettlementRecord,
@@ -32,6 +33,7 @@ import {
 } from '../lib/finance';
 import { createId, generateInviteCode, getTourDateISO } from '../lib/format';
 import { bnMemberName } from '../lib/i18nBn';
+import { loadNotificationPrefs, showNativeNotification } from '../lib/notifications';
 import { createInitialTripState, DEFAULT_TRIP_ID } from '../data/seedData';
 import { getFirebaseServices, isFirebaseConfigured, signOutFirebase } from '../services/firebase';
 import { ensureSupabaseSession, isSupabaseConfigured } from '../services/supabase';
@@ -129,6 +131,7 @@ interface TripContextValue {
   upsertLocation: (loc: SharedLocation) => Promise<void>;
   stopSharingLocation: (memberId?: MemberId) => Promise<void>;
   sendReminderNotification: (targetMemberId: MemberId, expenseId: string, expenseTitle: string) => Promise<void>;
+  markNotificationRead: (notifId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   retrySyncQueue: () => Promise<void>;
   resetDemoData: () => Promise<void>;
@@ -383,11 +386,30 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
                     ...prev,
                     locations: mergeList(prev.locations ?? [])
                   };
-                case 'notification':
+                case 'notification': {
+                  if (event !== 'DELETE' && payload) {
+                    const incoming = payload as AppNotification;
+                    const alreadyExists = (prev.notifications ?? []).some(
+                      (n) => n.id === incoming.id || (Boolean(incoming.eventId) && n.eventId === incoming.eventId)
+                    );
+                    if (!alreadyExists && incoming.createdBy !== activeMemberId) {
+                      const prefs = loadNotificationPrefs(activeMemberId);
+                      const cat = incoming.category ?? 'reminder';
+                      if (prefs.categories[cat]) {
+                        pushToast({ title: incoming.title, description: incoming.body, tone: 'info' });
+                        if (prefs.browserAlertsEnabled) {
+                          void showNativeNotification(incoming);
+                        }
+                      }
+                    }
+                  }
                   return {
                     ...prev,
-                    notifications: mergeList(prev.notifications ?? []).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                    notifications: mergeList(prev.notifications ?? [])
+                      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                      .slice(0, 60)
                   };
+                }
                 default: return prev;
               }
             });
@@ -672,6 +694,39 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     [activeMemberId, activeTripId, isOnline, syncMode, useSupabase]
   );
 
+  // Event-driven notification emitter (strictly post-save, idempotent, self-suppressed)
+  const emitEventNotification = useCallback(
+    async (input: {
+      category: NotificationCategory;
+      eventId: string;
+      title: string;
+      body: string;
+      targetPage: PageId;
+      targetExpenseId?: string;
+    }) => {
+      if ((state.notifications ?? []).some((n) => n.eventId === input.eventId)) return;
+      const now = new Date().toISOString();
+      const notif: AppNotification = {
+        id: createId('notif'),
+        tripId: activeTripId,
+        category: input.category,
+        eventId: input.eventId,
+        title: input.title,
+        body: input.body,
+        targetPage: input.targetPage,
+        targetExpenseId: input.targetExpenseId,
+        createdBy: activeMemberId,
+        readBy: [activeMemberId],
+        createdAt: now
+      };
+      await commitOperation(
+        { id: createId('op-notif'), type: 'upsert_notification', payload: notif },
+        (prev) => ({ ...prev, notifications: [notif, ...(prev.notifications ?? [])].slice(0, 60) })
+      );
+    },
+    [activeMemberId, activeTripId, commitOperation, state.notifications]
+  );
+
   // --- CRUD Actions ---
   const upsertExpense = useCallback(
     async (expense: Expense, auditSummary?: string) => {
@@ -719,13 +774,28 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         if (aud) await writeSideLog({ id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now });
       }
 
+      // Event-driven notification (strictly post-save, idempotent, self-suppressed)
+      const isContribUpdate = Boolean(auditSummary?.includes('submitted') || auditSummary?.includes('updated'));
+      await emitEventNotification({
+        category: isContribUpdate ? 'contribution' : 'expense',
+        eventId: `exp-${saved.operationId}`,
+        title: exists
+          ? `${bnMemberName(activeMemberId)} "${saved.title}" আপডেট করেছেন`
+          : `${bnMemberName(activeMemberId)} নতুন খরচ যোগ করেছেন`,
+        body: auditSummary
+          ? auditSummary
+          : `${saved.title} — ৳${(saved.groupTotalPoisha / 100).toLocaleString('en-IN')}`,
+        targetPage: saved.isShared ? 'expense-detail' : 'expenses',
+        targetExpenseId: saved.isShared ? saved.id : undefined
+      });
+
       pushToast({
         title: exists ? 'খরচ আপডেট হয়েছে' : 'খরচ সেভ হয়েছে',
         description: !isOnline ? 'অফলাইনে জমা হয়েছে — নেট এলেই সিঙ্ক হবে।' : saved.title,
         tone: !isOnline ? 'warning' : 'success'
       });
     },
-    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.expenses, syncMode, writeSideLog]
+    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, emitEventNotification, isOnline, pushToast, state.expenses, syncMode, writeSideLog]
   );
 
   const deleteExpense = useCallback(
@@ -762,9 +832,17 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         if (aud) await writeSideLog({ id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now });
       }
 
+      await emitEventNotification({
+        category: 'expense',
+        eventId: `del-exp-${expenseId}-${now.slice(0, 16)}`,
+        title: `${bnMemberName(activeMemberId)} একটি খরচ মুছে ফেলেছেন`,
+        body: `${target.title} — ৳${(target.groupTotalPoisha / 100).toLocaleString('en-IN')}`,
+        targetPage: 'expenses'
+      });
+
       pushToast({ title: 'Expense deleted', description: target.title, tone: 'info' });
     },
-    [activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.expenses, syncMode, writeSideLog]
+    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, emitEventNotification, isOnline, pushToast, state.expenses, syncMode, writeSideLog]
   );
 
   const upsertSettlement = useCallback(
@@ -813,13 +891,26 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         if (aud) await writeSideLog({ id: aud.id, type: 'add_audit', payload: aud, status: 'pending', attempts: 0, createdAt: now });
       }
 
+      await emitEventNotification({
+        category: 'settlement',
+        eventId: `set-${saved.operationId}-${saved.status}`,
+        title:
+          saved.status === 'confirmed'
+            ? `${bnMemberName(activeMemberId)} পেমেন্ট প্রাপ্তি নিশ্চিত করেছেন`
+            : saved.status === 'disputed'
+            ? `${bnMemberName(activeMemberId)} একটি নিষ্পত্তিতে আপত্তি জানিয়েছেন`
+            : `${bnMemberName(activeMemberId)} পেমেন্ট রিপোর্ট করেছেন`,
+        body: `${bnMemberName(saved.payerId, payerName)} → ${bnMemberName(saved.receiverId, receiverName)}: ৳${(saved.amountPoisha / 100).toLocaleString('en-IN')}`,
+        targetPage: 'settlement'
+      });
+
       pushToast({
         title: saved.status === 'confirmed' ? 'Settlement confirmed' : 'Transfer marked paid',
         description: `${payerName} → ${receiverName}`,
         tone: 'success'
       });
     },
-    [activeTripId, appendActivityAndAudit, commitOperation, isOnline, pushToast, state.members, state.settlements, syncMode, writeSideLog]
+    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, emitEventNotification, isOnline, pushToast, state.members, state.settlements, syncMode, writeSideLog]
   );
 
   const upsertItineraryEvent = useCallback(
@@ -843,9 +934,18 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
           activities: [act, ...prev.activities]
         })
       );
+      await emitEventNotification({
+        category: 'itinerary',
+        eventId: `itin-${saved.id}-${saved.updatedAt.slice(0, 16)}`,
+        title: exists
+          ? `${bnMemberName(activeMemberId)} ভ্রমণসূচি আপডেট করেছেন`
+          : `${bnMemberName(activeMemberId)} ভ্রমণসূচিতে নতুন ধাপ যোগ করেছেন`,
+        body: `${saved.title} (দিন ${saved.dayNumber} · ${saved.startTime})`,
+        targetPage: 'itinerary'
+      });
       pushToast({ title: 'Itinerary updated', description: saved.title, tone: 'success' });
     },
-    [activeTripId, appendActivityAndAudit, commitOperation, pushToast, state.itinerary]
+    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, emitEventNotification, pushToast, state.itinerary]
   );
 
   const updateTripSettings = useCallback(
@@ -1044,9 +1144,20 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         })
       );
       await writeSideLog({ id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now });
+      await emitEventNotification({
+        category: 'poll',
+        eventId: `poll-${saved.id}-${saved.closed ? 'closed' : exists ? 'upd' : 'new'}`,
+        title: saved.closed
+          ? `পোলের ফলাফল প্রকাশিত: ${saved.title}`
+          : exists
+          ? `${bnMemberName(activeMemberId)} পোল আপডেট করেছেন`
+          : `${bnMemberName(activeMemberId)} নতুন পোল তৈরি করেছেন`,
+        body: saved.title,
+        targetPage: 'polls'
+      });
       pushToast({ title: exists ? 'পোল আপডেট হয়েছে' : 'পোল তৈরি হয়েছে', description: saved.title, tone: 'success' });
     },
-    [activeTripId, appendActivityAndAudit, commitOperation, pushToast, state.polls, writeSideLog]
+    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, emitEventNotification, pushToast, state.polls, writeSideLog]
   );
 
   const castPollVote = useCallback(
@@ -1113,6 +1224,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       const notif: AppNotification = {
         id: createId('notif'),
         tripId: activeTripId,
+        category: 'reminder',
+        eventId: `rem-${targetMemberId}-${expenseId}-${now.slice(0, 13)}`,
         title: `${targetName}-এর হিসাব বাকি`,
         body: `"${expenseTitle}" খরচের জমা এখনো দেওয়া হয়নি।`,
         targetPage: 'expense-detail',
@@ -1123,11 +1236,30 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       };
       await commitOperation(
         { id: createId('op-notif'), type: 'upsert_notification', payload: notif },
-        (prev) => ({ ...prev, notifications: [notif, ...(prev.notifications ?? [])].slice(0, 30) })
+        (prev) => ({ ...prev, notifications: [notif, ...(prev.notifications ?? [])].slice(0, 60) })
       );
       pushToast({ title: `${targetName}-কে রিমাইন্ডার পাঠানো হয়েছে`, description: expenseTitle, tone: 'success' });
     },
     [activeMemberId, activeTripId, commitOperation, pushToast]
+  );
+
+  const markNotificationRead = useCallback(
+    async (notifId: string) => {
+      const target = (state.notifications ?? []).find((n) => n.id === notifId);
+      if (!target || target.readBy.includes(activeMemberId)) return;
+      const updated: AppNotification = {
+        ...target,
+        readBy: [...target.readBy, activeMemberId]
+      };
+      await commitOperation(
+        { id: createId('op-notif-read'), type: 'upsert_notification', payload: updated },
+        (prev) => ({
+          ...prev,
+          notifications: (prev.notifications ?? []).map((n) => (n.id === notifId ? updated : n))
+        })
+      );
+    },
+    [activeMemberId, commitOperation, state.notifications]
   );
 
   const markAllNotificationsRead = useCallback(async () => {
@@ -1139,7 +1271,19 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         n.readBy.includes(activeMemberId) ? n : { ...n, readBy: [...n.readBy, activeMemberId] }
       )
     }));
-  }, [activeMemberId, state.notifications]);
+    // Persist each read update cleanly in background
+    for (const n of unread) {
+      const updated: AppNotification = { ...n, readBy: [...n.readBy, activeMemberId] };
+      void writeSideLog({
+        id: createId('op-nread'),
+        type: 'upsert_notification',
+        payload: updated,
+        status: 'pending',
+        attempts: 0,
+        createdAt: new Date().toISOString()
+      });
+    }
+  }, [activeMemberId, state.notifications, writeSideLog]);
 
   const resetDemoData = useCallback(async () => {
     const fresh = createInitialTripState(state.trip.tourYear, state.trip.tourMonth, state.trip.inviteCode);
@@ -1372,6 +1516,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     upsertLocation,
     stopSharingLocation,
     sendReminderNotification,
+    markNotificationRead,
     markAllNotificationsRead,
     retrySyncQueue: flushQueue,
     resetDemoData,

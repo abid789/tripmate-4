@@ -30,8 +30,18 @@ import {
 import { useTrip } from '../store/TripContext';
 import type { PageId } from '../types/tripmate';
 import { Avatar } from './ui/Avatar';
-import { formatClockTime } from '../lib/format';
+import { formatClockTime, formatRelativeTime } from '../lib/format';
 import { bnMemberName } from '../lib/i18nBn';
+import {
+  ALL_NOTIFICATION_CATEGORIES,
+  getBrowserNotificationPermission,
+  loadNotificationPrefs,
+  NOTIFICATION_CATEGORY_LABELS,
+  requestBrowserNotificationPermission,
+  saveNotificationPrefs,
+  type NotificationPrefs
+} from '../lib/notifications';
+import type { NotificationCategory } from '../types/tripmate';
 
 interface NavItem {
   id: PageId;
@@ -79,14 +89,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isSyncing,
     retrySyncQueue,
     openExpenseDetail,
+    markNotificationRead,
     markAllNotificationsRead
   } = useTrip();
 
   const [moreOpen, setMoreOpen] = useState(false);
   const [memberMenuOpen, setMemberMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<NotificationCategory | 'all'>('all');
+  const [showNotifPrefs, setShowNotifPrefs] = useState(false);
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs(activeMemberId));
+  const [browserPerm, setBrowserPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getBrowserNotificationPermission()
+  );
+
+  React.useEffect(() => {
+    setNotifPrefs(loadNotificationPrefs(activeMemberId));
+  }, [activeMemberId]);
+
+  const updateNotifPrefs = (patch: Partial<NotificationPrefs>) => {
+    setNotifPrefs((prev) => {
+      const next = {
+        ...prev,
+        ...patch,
+        categories: patch.categories ? { ...prev.categories, ...patch.categories } : prev.categories
+      };
+      saveNotificationPrefs(activeMemberId, next);
+      return next;
+    });
+  };
+
   const notifications = state.notifications ?? [];
-  const unreadCount = notifications.filter((n) => !n.readBy.includes(activeMemberId)).length;
+  const visibleNotifications = notifications.filter((n) => {
+    if (notifFilter === 'all') return true;
+    return (n.category ?? 'reminder') === notifFilter;
+  });
+  const unreadCount = notifications.filter(
+    (n) => n.createdBy !== activeMemberId && !n.readBy.includes(activeMemberId)
+  ).length;
 
   const navigate = (id: PageId) => {
     setActivePage(id);
@@ -281,20 +321,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {/* Notifications Bell */}
+              {/* Notifications Bell & Complete In-App Notification Center */}
               <div className="relative">
                 <button
-                  onClick={() => {
-                    setNotifOpen((v) => !v);
-                    if (!notifOpen) void markAllNotificationsRead();
-                  }}
+                  onClick={() => setNotifOpen((v) => !v)}
                   className="relative rounded-full border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] p-2 text-slate-200 cursor-pointer"
                   aria-label="নোটিফিকেশন"
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 text-[9px] font-bold text-white flex items-center justify-center">
-                      {unreadCount}
+                    <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-rose-500 text-[9px] font-bold text-white flex items-center justify-center">
+                      {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
                 </button>
@@ -304,33 +341,167 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 8 }}
-                      className="absolute right-0 mt-2 w-72 glass-card rounded-2xl border border-white/15 p-3 shadow-2xl z-50 space-y-2"
+                      className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-w-sm glass-card rounded-2xl border border-white/15 p-3.5 shadow-2xl z-50 space-y-2.5"
                     >
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold text-white">রিমাইন্ডার ও নোটিফিকেশন</p>
-                        <button onClick={() => setNotifOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      {notifications.length === 0 ? (
-                        <p className="text-[11px] text-slate-400 py-3 text-center">কোনো নতুন রিমাইন্ডার নেই।</p>
-                      ) : (
-                        <div className="max-h-64 overflow-y-auto space-y-1.5">
-                          {notifications.slice(0, 8).map((n) => (
-                            <button
-                              key={n.id}
-                              onClick={() => {
-                                setNotifOpen(false);
-                                if (n.targetExpenseId) openExpenseDetail(n.targetExpenseId);
-                                else navigate(n.targetPage);
-                              }}
-                              className="w-full text-left rounded-xl bg-white/[0.04] hover:bg-white/[0.09] p-2.5 text-[11px] cursor-pointer"
-                            >
-                              <p className="font-bold text-cyan-200">{n.title}</p>
-                              <p className="text-slate-300 mt-0.5">{n.body}</p>
-                            </button>
-                          ))}
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-white">নোটিফিকেশন সেন্টার</p>
+                          <p className="text-[10px] text-slate-400">
+                            {unreadCount > 0 ? `${unreadCount}টি অপঠিত আপডেট` : 'সব পড়া হয়েছে'}
+                          </p>
                         </div>
+                        <div className="flex items-center gap-1.5">
+                          {unreadCount > 0 && (
+                            <button
+                              onClick={() => void markAllNotificationsRead()}
+                              className="rounded-lg bg-cyan-500/15 border border-cyan-400/30 px-2 py-1 text-[10px] font-semibold text-cyan-200 cursor-pointer"
+                            >
+                              সব পড়া হয়েছে
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setShowNotifPrefs((v) => !v)}
+                            className="rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-2 py-1 text-[10px] font-semibold text-slate-200 cursor-pointer"
+                          >
+                            {showNotifPrefs ? 'তালিকা' : 'সেটিংস'}
+                          </button>
+                          <button
+                            onClick={() => setNotifOpen(false)}
+                            aria-label="বন্ধ করুন"
+                            className="text-slate-400 hover:text-white cursor-pointer"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Browser / OS Push Opt-In Bar */}
+                      {!showNotifPrefs && browserPerm === 'default' && (
+                        <button
+                          onClick={async () => {
+                            const perm = await requestBrowserNotificationPermission();
+                            setBrowserPerm(perm);
+                          }}
+                          className="w-full rounded-xl border border-cyan-400/35 bg-cyan-500/12 hover:bg-cyan-500/20 px-3 py-2 text-[11px] font-semibold text-cyan-100 text-left cursor-pointer"
+                        >
+                          🔔 অন্য বন্ধু কিছু আপডেট করলে অ্যালার্ট পেতে চালু করুন
+                        </button>
+                      )}
+
+                      {showNotifPrefs ? (
+                        <div className="space-y-2 py-1 text-[11px]">
+                          <label className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-slate-200 cursor-pointer">
+                            <span>ফোন/ব্রাউজার অ্যালার্ট ({browserPerm === 'granted' ? 'অনুমোদিত' : browserPerm === 'denied' ? 'বন্ধ' : browserPerm === 'unsupported' ? 'সমর্থিত নয়' : 'অনুমতি দিন'})</span>
+                            <input
+                              type="checkbox"
+                              checked={notifPrefs.browserAlertsEnabled}
+                              onChange={async (e) => {
+                                if (e.target.checked && browserPerm === 'default') {
+                                  setBrowserPerm(await requestBrowserNotificationPermission());
+                                }
+                                updateNotifPrefs({ browserAlertsEnabled: e.target.checked });
+                              }}
+                              className="accent-cyan-400"
+                            />
+                          </label>
+                          <p className="text-[10px] font-bold text-slate-400 px-1 pt-1">ক্যাটাগরি পছন্দ:</p>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {ALL_NOTIFICATION_CATEGORIES.map((cat) => (
+                              <label
+                                key={cat}
+                                className="flex items-center justify-between rounded-xl bg-white/[0.03] border border-white/10 px-2.5 py-1.5 text-slate-200 cursor-pointer"
+                              >
+                                <span>{NOTIFICATION_CATEGORY_LABELS[cat]}</span>
+                                <input
+                                  type="checkbox"
+                                  checked={notifPrefs.categories[cat]}
+                                  onChange={(e) =>
+                                    updateNotifPrefs({
+                                      categories: {
+                                        ...notifPrefs.categories,
+                                        [cat]: e.target.checked
+                                      }
+                                    })
+                                  }
+                                  className="accent-cyan-400"
+                                />
+                              </label>
+                            ))}
+                          </div>
+                          <p className="text-[10px] text-slate-500 px-1 leading-relaxed">
+                            নোট: অ্যাপ খোলা বা ব্যাকগ্রাউন্ড ট্যাবে থাকলে রিয়েল-টাইম অ্যালার্ট আসে। সম্পূর্ণ বন্ধ অবস্থায় Web Push পেতে VAPID সার্ভার/Edge Function কনফিগারেশন প্রয়োজন।
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Category filter chips */}
+                          <div className="flex gap-1 overflow-x-auto pb-0.5">
+                            <button
+                              onClick={() => setNotifFilter('all')}
+                              className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold cursor-pointer ${
+                                notifFilter === 'all'
+                                  ? 'bg-cyan-500/25 text-cyan-100 border border-cyan-400/40'
+                                  : 'bg-white/[0.04] text-slate-400 border border-white/10'
+                              }`}
+                            >
+                              সব
+                            </button>
+                            {ALL_NOTIFICATION_CATEGORIES.map((cat) => (
+                              <button
+                                key={cat}
+                                onClick={() => setNotifFilter(cat)}
+                                className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold cursor-pointer ${
+                                  notifFilter === cat
+                                    ? 'bg-cyan-500/25 text-cyan-100 border border-cyan-400/40'
+                                    : 'bg-white/[0.04] text-slate-400 border border-white/10'
+                                }`}
+                              >
+                                {NOTIFICATION_CATEGORY_LABELS[cat]}
+                              </button>
+                            ))}
+                          </div>
+
+                          {visibleNotifications.length === 0 ? (
+                            <p className="text-[11px] text-slate-400 py-5 text-center">কোনো নোটিফিকেশন নেই।</p>
+                          ) : (
+                            <div className="max-h-72 overflow-y-auto space-y-1.5 pr-0.5">
+                              {visibleNotifications.slice(0, 20).map((n) => {
+                                const isUnread =
+                                  n.createdBy !== activeMemberId && !n.readBy.includes(activeMemberId);
+                                const cat = n.category ?? 'reminder';
+                                return (
+                                  <button
+                                    key={n.id}
+                                    onClick={() => {
+                                      void markNotificationRead(n.id);
+                                      setNotifOpen(false);
+                                      if (n.targetExpenseId) openExpenseDetail(n.targetExpenseId);
+                                      else navigate(n.targetPage);
+                                    }}
+                                    className={`w-full text-left rounded-xl border p-2.5 text-[11px] cursor-pointer transition ${
+                                      isUnread
+                                        ? 'bg-cyan-500/12 border-cyan-400/35 hover:bg-cyan-500/20'
+                                        : 'bg-white/[0.03] border-white/[0.07] hover:bg-white/[0.08]'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-[9px] font-bold uppercase text-cyan-300">
+                                        {NOTIFICATION_CATEGORY_LABELS[cat]}
+                                      </span>
+                                      <span className="text-[9px] text-slate-400">
+                                        {formatRelativeTime(n.createdAt)}
+                                      </span>
+                                    </div>
+                                    <p className={`mt-0.5 font-bold ${isUnread ? 'text-white' : 'text-slate-200'}`}>
+                                      {n.title}
+                                    </p>
+                                    <p className="text-slate-300 mt-0.5 leading-snug">{n.body}</p>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </>
                       )}
                     </motion.div>
                   )}

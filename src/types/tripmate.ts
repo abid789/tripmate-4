@@ -334,11 +334,21 @@ export interface SharedLocation {
   updatedAt: string;
 }
 
+export type NotificationCategory =
+  | 'expense'
+  | 'contribution'
+  | 'settlement'
+  | 'itinerary'
+  | 'poll'
+  | 'reminder';
+
 export interface AppNotification {
   id: string;
   tripId: string;
   title: string;
   body: string;
+  category?: NotificationCategory;
+  eventId?: string; // idempotency key to prevent duplicate notifications
   targetPage: PageId;
   targetExpenseId?: string;
   createdBy: MemberId;
