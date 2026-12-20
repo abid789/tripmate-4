@@ -2,17 +2,25 @@
 
 A mobile-first, real-time group travel planner and equal expense splitting Progressive Web App built for **Abid**, **Fardin**, **Neha**, and **Mimma**.
 
-## Key Features
-- **Exact Integer-Poisha Financial Engine** (`src/lib/finance.ts`): All shared expenses split ÷4 deterministically with zero rounding drift (checksum always `৳0`).
-- **Strict Separation of Planned vs Actual**: All 13 initial tour expenses totaling **৳34,500** (**৳8,625/person**) are seeded as `planned` with zero paid contributions until confirmed.
-- **Automatic Minimum-Transfer Settlement**: Greedy max-creditor/max-debtor matching produces at most 3 transfers. Settlement transfers are never added to shared expense totals.
-- **Real-Time Sync Architecture**:
-  - **Cloud Live Mode** (`src/services/firestoreRepo.ts`): Firebase Spark Plan (Auth + Cloud Firestore `onSnapshot` listeners + offline `persistentLocalCache` + `operationId` idempotency + hardened `firestore.rules`).
-  - **Local Multi-Tab Mode** (`src/services/localDb.ts`): IndexedDB primary storage (never `localStorage`) with `BroadcastChannel` live sync across 4 browser tabs when Firebase `.env` keys are not yet configured.
-- **Interactive Leaflet + OpenStreetMap Route Map**: 8 stops (Dhaka → Merinja Valley → Beach Valley Resort → Hotel Regal Park → Marine Drive → Inani Beach → Patuartek Beach → Return to Cox's Bazar City) with verified/approximate badges and editable custom pins.
-- **Animated 21st–25th Itinerary**: Configurable month/year, authentic destination photos, Day 3 all-inclusive package notice, Day 5 ৳0 buffet breakfast, 12:00 PM checkout, reserved auto round trip (৳1,000 group total), and sleeper bus return.
-- **Offline-First Installable PWA**: Service worker app shell caching via `vite-plugin-pwa`, offline expense queue with retry, and Android/iPhone install instructions.
-- **Reports & Extras**: Recharts analytics, CSV & PDF exports, real-time activity feed, shared notes, packing checklist, photo gallery, and financial audit log.
+## Key Features (12-Feature Premium Upgrade + Guided Expense Journey)
+- **Live URL:** https://abid789.github.io/tripmate-4/ (GitHub Pages HTTPS + Installable PWA with aggressive auto-update on app open/foreground)
+- **Full Bangla UI & Typography**: Natural Bangla labels (`src/lib/i18nBn.ts`) with `Hind Siliguri` & `Noto Sans Bengali` fonts while preserving canonical IDs.
+- **Exact Integer-Poisha Financial Engine** (`src/lib/finance.ts`): All shared expenses split ÷4 deterministically with zero rounding drift (checksum always `৳0`), plus live side-by-side refund/due previews.
+- **Strict Separation of Planned vs Actual**: All 13 initial tour expenses totaling **৳34,500** (**৳8,625/person**) are seeded as `planned`. Incomplete/unverified contributions never produce premature settlements.
+- **Cloud Real-Time Sync (Supabase Free Tier)** (`src/services/supabaseRepo.ts`): Primary live backend (`tm4_trips`, `tm4_entities`, RLS + `tm4_join_trip_with_code` RPC + Realtime WebSocket sync + IndexedDB offline queue). Legacy Firebase files (`firestoreRepo.ts`, `firestore.rules`) remain for reference.
+- **All 12 Upgraded Features**:
+  1. **Smart Expense Checklist** (6 states: Not Started, Waiting, Partially Submitted, All Submitted, Needs Verification, Completed)
+  2. **Animated Expense Breakdown** (`ExpenseBreakdownAnimator.tsx` — 6 steps, animated counters/bars, reduced-motion safe)
+  3. **Who's Next Indicator** (tracks missing contributions + elapsed time + in-app reminder notifications)
+  4. **2-Party Payment Confirmation System** (Suggested → Awaiting Payment → Payment Reported → Awaiting Confirmation → Completed / Disputed + immutable audit log)
+  5. **Smart Settlement Engine** (minimum-transfer greedy matching, integer poisha, checksum `৳0`)
+  6. **Live Activity Feed** (6 filters: All, Expenses, Contributions, Settlements, Itinerary, Group Updates)
+  7. **Receipt Scanner & Attachments** (`ReceiptAttachmentPanel.tsx` — compressed photo/PDF ≤550 KB, lazy client-side `tesseract.js` OCR with manual verification before saving)
+  8. **Smart Travel Timeline** (animated Day 1–5 itinerary with `বর্তমান যাত্রার ধাপ` indicator, Merinja Valley, Beach Valley ৳6,800 package, Hotel Regal Park ৳5,500 w/ ৳0 buffet breakfast & 12:00 PM checkout, Day 5 ৳1,000 group reserved auto)
+  9. **Group Voting & Polls** (`PollsPage.tsx` — 1 vote/member, live bars, expense approval polls kept separate from payments)
+  10. **Live Weather Forecast** (`WeatherPage.tsx` — free Open-Meteo API, no key required, real data for Merinja Valley, Cox's Bazar, Inani Beach, Patuartek Beach)
+  11. **Shared Trip Gallery** (Day 1–5 tabs, lazy loading, compressed images & short videos ≤1.2 MB, emoji reactions, delete permissions)
+  12. **Opt-In Friend Location Sharing** (`MapPage.tsx` — Leaflet/OpenStreetMap live markers, Pause/Stop Immediately deletes live row, zero location history retained)
 
 ## Project Structure
 ```text

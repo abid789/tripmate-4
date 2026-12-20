@@ -22,6 +22,7 @@ import { GalleryPage } from './pages/GalleryPage';
 import { PollsPage } from './pages/PollsPage';
 import { WeatherPage } from './pages/WeatherPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { LudoPage } from './ludo/LudoPage';
 
 function AppRouter() {
   const { activePage, setActivePage, enterApp } = useTrip();
@@ -92,6 +93,9 @@ function AppRouter() {
       break;
     case 'weather':
       view = <WeatherPage />;
+      break;
+    case 'ludo':
+      view = <LudoPage />;
       break;
     case 'settings':
       view = <SettingsPage />;

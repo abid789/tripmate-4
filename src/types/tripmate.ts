@@ -18,6 +18,7 @@ export type PageId =
   | 'gallery'
   | 'polls'
   | 'weather'
+  | 'ludo'
   | 'settings';
 
 export type SmartChecklistStatus =

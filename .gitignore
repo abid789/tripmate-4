@@ -9,3 +9,4 @@ dist-ssr
 .firebase
 .DS_Store
 Thumbs.db
+backups/
