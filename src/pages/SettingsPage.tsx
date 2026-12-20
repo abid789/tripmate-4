@@ -1,16 +1,18 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Calendar,
   Check,
   Cloud,
   Copy,
   Download,
+  FileJson,
   FileSpreadsheet,
   RefreshCw,
   RotateCcw,
   Save,
   Settings,
   Smartphone,
+  Upload,
   Wifi,
   WifiOff
 } from 'lucide-react';
@@ -27,6 +29,7 @@ export function SettingsPage() {
     updateTourMonthYear,
     updateTripSettings,
     resetDemoData,
+    importTripStateJson,
     isOnline,
     syncMode,
     isCloudConfigured,
@@ -41,6 +44,59 @@ export function SettingsPage() {
   const [month, setMonth] = useState(state.trip.tourMonth);
   const [year, setYear] = useState(state.trip.tourYear);
   const [copied, setCopied] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const jsonInputRef = useRef<HTMLInputElement | null>(null);
+
+  const checkForUpdate = async () => {
+    setCheckingUpdate(true);
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update();
+          if (reg.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            pushToast({ title: 'Update found!', description: 'Reloading app with latest version...', tone: 'success' });
+            window.setTimeout(() => window.location.reload(), 500);
+            return;
+          }
+          pushToast({ title: 'App is up to date', description: 'Running the latest deployed version.', tone: 'success' });
+        } else {
+          window.location.reload();
+        }
+      } else {
+        window.location.reload();
+      }
+    } catch {
+      pushToast({ title: 'Could not check update', description: 'Check your internet connection.', tone: 'warning' });
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const exportJsonBackup = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tripmate4-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushToast({ title: 'JSON backup downloaded', description: 'Share via WhatsApp/Messenger to import on another phone.', tone: 'success' });
+  };
+
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      await importTripStateJson(text);
+    } catch (err) {
+      pushToast({ title: 'Import failed', description: err instanceof Error ? err.message : 'Invalid file', tone: 'error' });
+    } finally {
+      if (jsonInputRef.current) jsonInputRef.current.value = '';
+    }
+  };
 
   const inviteLink = `${window.location.origin}/?join=${state.trip.inviteCode}`;
 
@@ -194,10 +250,23 @@ export function SettingsPage() {
 
       {/* PWA Install Guide */}
       <div className="glass-card rounded-3xl p-5 space-y-3">
-        <div className="flex items-center gap-2">
-          <Smartphone className="h-5 w-5 text-cyan-300" />
-          <h3 className="font-display text-base font-bold text-white">Install TRIPMATE 4 as an App (PWA)</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-5 w-5 text-cyan-300" />
+            <h3 className="font-display text-base font-bold text-white">Install &amp; Auto-Update App (PWA)</h3>
+          </div>
+          <button
+            onClick={checkForUpdate}
+            disabled={checkingUpdate}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/15 hover:bg-cyan-500/25 px-3 py-1.5 text-xs font-semibold text-cyan-200 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+            Check for Update
+          </button>
         </div>
+        <p className="text-xs text-slate-400">
+          Installed phone apps automatically check &amp; update whenever you reopen the app or come back online (without losing your saved trip data).
+        </p>
         <InstallAppBanner compact />
         <div className="grid sm:grid-cols-2 gap-3 text-xs text-slate-300">
           <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5 space-y-1">
@@ -216,11 +285,32 @@ export function SettingsPage() {
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5 text-slate-300" />
           <div>
-            <h3 className="font-display text-base font-bold text-white">Reports &amp; Data Reset</h3>
-            <p className="text-xs text-slate-400">Export full records or restore the initial ৳34,500 planned baseline</p>
+            <h3 className="font-display text-base font-bold text-white">Reports, Backup &amp; Reset</h3>
+            <p className="text-xs text-slate-400">Export CSV/PDF, share a JSON snapshot across phones, or restore the initial ৳34,500 baseline</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <input
+            ref={jsonInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={handleImportJson}
+          />
+          <button
+            onClick={exportJsonBackup}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/12 hover:bg-emerald-500/22 px-3.5 py-2 text-xs font-semibold text-emerald-200 cursor-pointer"
+          >
+            <FileJson className="h-3.5 w-3.5" />
+            Export Backup
+          </button>
+          <button
+            onClick={() => jsonInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/12 hover:bg-cyan-500/22 px-3.5 py-2 text-xs font-semibold text-cyan-200 cursor-pointer"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Import Backup
+          </button>
           <button
             onClick={() => exportExpensesCSV(state.trip, state.expenses, state.members)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"

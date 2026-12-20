@@ -320,6 +320,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Page body */}
         <main className="flex-1 px-4 sm:px-6 py-5 pb-28 lg:pb-10 max-w-7xl w-full mx-auto">
+          {syncMode === 'local' && activePage !== 'settings' && activePage !== 'join' && (
+            <div className="mb-4 max-w-4xl mx-auto rounded-2xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <CloudOff className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
+                <p className="text-amber-100 leading-snug">
+                  <strong className="text-amber-200">অন্য ফোনে অটো-সিঙ্ক চালু নেই (Local Mode):</strong>{' '}
+                  Firebase ক্লাউড কানেক্ট না হওয়া পর্যন্ত খরচ শুধু এই ফোনেই সেভ হবে।
+                </p>
+              </div>
+              <button
+                onClick={() => navigate('settings')}
+                className="shrink-0 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/35 px-2.5 py-1.5 font-semibold text-amber-100 cursor-pointer transition"
+              >
+                চালু করার নিয়ম →
+              </button>
+            </div>
+          )}
           <AnimatePresence mode="wait">
             <motion.div
               key={activePage}

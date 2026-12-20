@@ -109,6 +109,7 @@ interface TripContextValue {
   deleteGalleryPhoto: (photoId: string) => Promise<void>;
   retrySyncQueue: () => Promise<void>;
   resetDemoData: () => Promise<void>;
+  importTripStateJson: (rawJson: string) => Promise<void>;
   createCloudTripRoom: (roomName?: string) => Promise<void>;
   joinTripRoomByCode: (code: string, memberId: MemberId) => Promise<void>;
   signOutUser: () => Promise<void>;
@@ -283,7 +284,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       },
       onError: (err) => {
         console.error('Firestore subscription error:', err);
-        setCloudError(err.message);
+        if (String(err.message).toLowerCase().includes('permission')) {
+          setCloudError('Sign in and join this trip room with your invite code to sync.');
+        } else {
+          setCloudError(err.message);
+        }
       }
     });
 
@@ -789,6 +794,20 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     pushToast({ title: 'Reset to initial ৳34,500 planned trip', description: 'All planned expenses restored, zero payments confirmed.', tone: 'info' });
   }, [broadcastLocalState, pushToast, state.trip.inviteCode, state.trip.tourMonth, state.trip.tourYear]);
 
+  const importTripStateJson = useCallback(
+    async (rawJson: string) => {
+      const parsed = JSON.parse(rawJson) as TripState;
+      if (!parsed?.trip?.id || !Array.isArray(parsed.expenses) || !Array.isArray(parsed.members)) {
+        throw new Error('Invalid TRIPMATE 4 backup file.');
+      }
+      setState(parsed);
+      await saveTripStateToIDB(parsed);
+      broadcastLocalState(parsed);
+      pushToast({ title: 'Trip backup imported!', description: `${parsed.expenses.length} expenses loaded.`, tone: 'success' });
+    },
+    [broadcastLocalState, pushToast]
+  );
+
   const createCloudTripRoom = useCallback(
     async (roomName?: string) => {
       if (!authUser) throw new Error('Please sign in first to create a private cloud trip room.');
@@ -991,6 +1010,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     deleteGalleryPhoto,
     retrySyncQueue: flushQueue,
     resetDemoData,
+    importTripStateJson,
     createCloudTripRoom,
     joinTripRoomByCode,
     signOutUser,
