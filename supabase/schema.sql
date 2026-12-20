@@ -122,6 +122,14 @@ BEGIN
 END;
 $$;
 
+-- Grant table privileges to authenticated role (RLS policies enforce row-level access)
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.tm4_trips TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.tm4_trip_memberships TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tm4_entities TO authenticated;
+GRANT EXECUTE ON FUNCTION public.tm4_is_trip_member(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.tm4_join_trip_with_code(TEXT, TEXT) TO authenticated;
+
 -- =========================================================================
 -- Enable Row Level Security (RLS) on every table
 -- =========================================================================
