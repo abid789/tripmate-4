@@ -1,13 +1,13 @@
 import { poishaToBdt } from './finance';
 
 export const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
 ] as const;
 
 export const SHORT_MONTH_NAMES = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  'জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'
 ] as const;
 
 /** Format integer poisha as BDT string with ৳ symbol (e.g. ৳34,500 or ৳100.03). */
@@ -47,24 +47,24 @@ export function formatShortTourDate(tourYear: number, tourMonth: number, dayNumb
 
 export function formatRelativeTime(isoString: string): string {
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return 'Just now';
+  if (Number.isNaN(date.getTime())) return 'এইমাত্র';
   const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diffSec < 10) return 'Just now';
-  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffSec < 10) return 'এইমাত্র';
+  if (diffSec < 60) return `${diffSec} সেকেন্ড আগে`;
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffMin < 60) return `${diffMin} মিনিট আগে`;
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffHr < 24) return `${diffHr} ঘণ্টা আগে`;
   const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 7) return `${diffDay}d ago`;
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (diffDay < 7) return `${diffDay} দিন আগে`;
+  return date.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
 }
 
 export function formatClockTime(isoString: string | null): string {
-  if (!isoString) return 'Not synced yet';
+  if (!isoString) return 'এখনো সিঙ্ক হয়নি';
   const d = new Date(isoString);
-  if (Number.isNaN(d.getTime())) return 'Unknown';
-  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  if (Number.isNaN(d.getTime())) return 'অজানা';
+  return d.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 export function createId(prefix: string): string {

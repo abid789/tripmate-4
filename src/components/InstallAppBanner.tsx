@@ -97,14 +97,14 @@ export function InstallAppBanner({
           </div>
           <div className="min-w-0">
             <p className="text-xs sm:text-sm font-bold text-white leading-tight">
-              Install TRIPMATE 4 on your phone
+              ফোনে ট্রিপমেট ৪ অ্যাপ ইনস্টল করুন
             </p>
             <p className="text-[11px] text-cyan-200/85 truncate">
               {canNativeInstall
-                ? 'One tap to add as an app icon — works offline!'
+                ? 'এক ক্লিকে হোম স্ক্রিনে যোগ করুন — অটো-আপডেটসহ!'
                 : isIos
-                ? 'Safari: Tap Share → Add to Home Screen'
-                : 'Add to Home Screen for instant app experience'}
+                ? 'Safari: শেয়ার → Add to Home Screen'
+                : 'দ্রুত ব্যবহার ও অটো-আপডেটের জন্য হোম স্ক্রিনে যোগ করুন'}
             </p>
           </div>
         </div>
@@ -116,13 +116,13 @@ export function InstallAppBanner({
             className="gradient-accent-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white cursor-pointer transition active:scale-95"
           >
             {isIos && !canNativeInstall ? <Share className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-            {canNativeInstall ? 'Install App' : 'How to Install'}
+            {canNativeInstall ? 'ইনস্টল করুন' : 'ইনস্টলের নিয়ম'}
           </button>
           <button
             type="button"
             onClick={() => setDismissed(true)}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
-            aria-label="Hide install banner"
+            aria-label="ব্যানার বন্ধ করুন"
           >
             <X className="h-4 w-4" />
           </button>
@@ -132,15 +132,15 @@ export function InstallAppBanner({
       {showSteps && (
         <div className="mt-3 pt-3 border-t border-white/10 grid sm:grid-cols-2 gap-2.5 text-[11px] text-slate-200">
           <div className="rounded-xl bg-black/25 p-2.5 border border-white/10">
-            <p className="font-bold text-cyan-300">Android (Chrome / Edge)</p>
+            <p className="font-bold text-cyan-300">অ্যান্ড্রয়েড (Chrome / Edge)</p>
             <p className="mt-0.5 text-slate-300">
-              Tap the top-right menu (<strong>⋮</strong>) → tap <strong>“Install app”</strong> or <strong>“Add to Home screen”</strong>.
+              উপরের ডানপাশের মেনু (<strong>⋮</strong>) → <strong>“Install app”</strong> বা <strong>“Add to Home screen”</strong> চাপুন।
             </p>
           </div>
           <div className="rounded-xl bg-black/25 p-2.5 border border-white/10">
-            <p className="font-bold text-violet-300">iPhone (Safari)</p>
+            <p className="font-bold text-violet-300">আইফোন (Safari)</p>
             <p className="mt-0.5 text-slate-300">
-              Tap the bottom <strong>Share</strong> icon (□↑) → scroll &amp; tap <strong>“Add to Home Screen”</strong> → <strong>Add</strong>.
+              নিচের <strong>Share</strong> বাটন (□↑) → <strong>“Add to Home Screen”</strong> → <strong>Add</strong> চাপুন।
             </p>
           </div>
         </div>

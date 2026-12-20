@@ -7,6 +7,7 @@ import {
   computeMemberSubmissionProgress
 } from '../lib/finance';
 import { formatBDT } from '../lib/format';
+import { bnExpenseTitle, bnMemberName } from '../lib/i18nBn';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 
@@ -30,10 +31,10 @@ export function GroupProgressPage() {
       <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-2">
         <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2.5">
           <Users className="h-6 w-6 text-cyan-300" />
-          Group Contribution Progress
+          দলের অগ্রগতি
         </h2>
         <p className="text-xs sm:text-sm text-slate-300">
-          See exactly who has submitted each of the {journeyExpenses.length} tour expenses. Tap any pending expense to enter your contribution.
+          মোট {journeyExpenses.length}টি খরচের মধ্যে কে কয়টি জমা দিয়েছেন তা এক নজরে দেখুন। বাকি খরচে চাপ দিয়ে নিজের হিসাব দিন।
         </p>
       </div>
 
@@ -54,9 +55,9 @@ export function GroupProgressPage() {
                 <div className="flex items-center gap-2.5">
                   <Avatar member={m} size="md" showOnline />
                   <div>
-                    <p className="font-display text-sm font-bold text-white">{m.name}</p>
+                    <p className="font-display text-sm font-bold text-white">{bnMemberName(m.id, m.name)}</p>
                     <p className="text-[11px] text-slate-400">
-                      {complete ? 'All done!' : `${p.total - p.submitted} waiting`}
+                      {complete ? 'সব সম্পন্ন!' : `${p.total - p.submitted}টি বাকি`}
                     </p>
                   </div>
                 </div>
@@ -66,7 +67,7 @@ export function GroupProgressPage() {
               <div>
                 <div className="flex justify-between text-xs mb-1">
                   <span className="font-mono font-bold text-white">
-                    {p.submitted}/{p.total} submitted
+                    {p.submitted}/{p.total} জমা
                   </span>
                   <span className="font-mono text-cyan-300">{pct}%</span>
                 </div>
@@ -93,7 +94,7 @@ export function GroupProgressPage() {
         <div className="glass-card rounded-3xl p-5 space-y-3 border border-amber-400/25">
           <h3 className="font-display text-base font-bold text-amber-200 flex items-center gap-2">
             <Clock className="h-4.5 w-4.5" />
-            Waiting for Your Input ({myPending.length})
+            তোমার বাকি থাকা খরচ ({myPending.length})
           </h3>
           <div className="flex flex-wrap gap-2">
             {myPending.map((id) => {
@@ -107,7 +108,7 @@ export function GroupProgressPage() {
                   className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/12 hover:bg-amber-500/22 px-3 py-2 text-xs font-semibold text-white cursor-pointer transition"
                 >
                   <span className="font-mono text-amber-300">#{idx + 1}</span>
-                  <span>{exp.title}</span>
+                  <span>{bnExpenseTitle(exp.id, exp.title)}</span>
                 </button>
               );
             })}
@@ -118,18 +119,18 @@ export function GroupProgressPage() {
       {/* Interactive 4 × 13 Matrix */}
       <div className="glass-card rounded-3xl p-5 space-y-3 overflow-hidden">
         <h3 className="font-display text-base font-bold text-white">
-          Full 13-Expense Contribution Matrix
+          সম্পূর্ণ ১৩টি খরচের জমার ছক
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left min-w-[600px]">
             <thead>
-              <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
-                <th className="py-2.5 pr-3">Expense</th>
-                <th className="py-2.5 px-2 text-right">Total</th>
+              <tr className="border-b border-white/10 text-[11px] text-slate-400">
+                <th className="py-2.5 pr-3">খরচ</th>
+                <th className="py-2.5 px-2 text-right">মোট</th>
                 {state.members.map((m) => (
-                  <th key={m.id} className="py-2.5 px-2 text-center">{m.name}</th>
+                  <th key={m.id} className="py-2.5 px-2 text-center">{bnMemberName(m.id, m.name)}</th>
                 ))}
-                <th className="py-2.5 pl-2 text-center">Status</th>
+                <th className="py-2.5 pl-2 text-center">অবস্থা</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
@@ -142,7 +143,7 @@ export function GroupProgressPage() {
                   <td className="py-3 pr-3">
                     <p className="font-semibold text-white leading-snug">
                       <span className="font-mono text-cyan-300 mr-1.5">#{detail.orderNumber}</span>
-                      {exp.title}
+                      {bnExpenseTitle(exp.id, exp.title)}
                     </p>
                   </td>
                   <td className="py-3 px-2 text-right tabular-nums-bdt font-bold text-slate-200 whitespace-nowrap">
@@ -152,7 +153,7 @@ export function GroupProgressPage() {
                     <td key={entry.memberId} className="py-3 px-2 text-center whitespace-nowrap">
                       {entry.status === 'waiting' ? (
                         <span className="inline-block rounded-full bg-white/[0.05] text-slate-500 px-2 py-0.5 text-[10px]">
-                          Waiting
+                          বাকি
                         </span>
                       ) : (
                         <span
@@ -170,12 +171,12 @@ export function GroupProgressPage() {
                   <td className="py-3 pl-2 text-center whitespace-nowrap">
                     {detail.overallStatus === 'verified' ? (
                       <Badge tone="emerald">
-                        <CheckCircle2 className="h-3 w-3" /> Verified
+                        <CheckCircle2 className="h-3 w-3" /> যাচাইকৃত
                       </Badge>
                     ) : detail.overallStatus === 'needs_attention_overpaid' ||
                       detail.overallStatus === 'needs_attention_underpaid' ? (
                       <Badge tone="rose">
-                        <AlertTriangle className="h-3 w-3" /> Check
+                        <AlertTriangle className="h-3 w-3" /> দেখুন
                       </Badge>
                     ) : (
                       <Badge tone="slate">{detail.submittedCount}/4</Badge>

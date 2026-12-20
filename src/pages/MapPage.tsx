@@ -237,31 +237,31 @@ export function MapPage() {
         <div>
           <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
             <MapPin className="h-5 w-5 text-cyan-300" />
-            Interactive Tour Route (OpenStreetMap)
+            ইন্টারেক্টিভ রুট ম্যাপ (OpenStreetMap)
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            8 stops · Dashed lines indicate approximate resort/corridor coordinates you can manually fine-tune.
+            ৮টি লোকেশন · ড্যাশ লাইন আনুমানিক রুট বোঝায়, প্রয়োজনে পিন এডিট করা যাবে।
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="hidden sm:flex items-center gap-3 mr-2 text-[11px] text-slate-300">
-            <span className="inline-flex items-center gap-1"><span className="h-0.5 w-4 bg-cyan-400 inline-block" /> Bus</span>
-            <span className="inline-flex items-center gap-1"><span className="h-0.5 w-4 bg-violet-400 inline-block" /> Auto</span>
+            <span className="inline-flex items-center gap-1"><span className="h-0.5 w-4 bg-cyan-400 inline-block" /> বাস</span>
+            <span className="inline-flex items-center gap-1"><span className="h-0.5 w-4 bg-violet-400 inline-block" /> অটো</span>
           </div>
           <button
             onClick={focusCoxsBazarLoop}
             className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/30 bg-violet-500/15 hover:bg-violet-500/25 px-3 py-2 text-xs font-semibold text-violet-200 cursor-pointer"
           >
             <Navigation className="h-3.5 w-3.5" />
-            Coastal Loop
+            বিচ রুট
           </button>
           <button
             onClick={fitFullRoute}
             className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/15 hover:bg-cyan-500/25 px-3 py-2 text-xs font-semibold text-cyan-200 cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            Full Route
+            পুরো রুট
           </button>
         </div>
       </div>

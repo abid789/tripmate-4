@@ -18,7 +18,16 @@ import {
   computeExpenseJourneyDetail,
   poishaToBdt
 } from '../lib/finance';
-import { createId, formatBDT, formatRelativeTime, ordinalDay } from '../lib/format';
+import { createId, formatBDT, formatRelativeTime } from '../lib/format';
+import {
+  bnCategory,
+  bnDayOrdinal,
+  bnExpenseIncludedNote,
+  bnExpenseLocation,
+  bnExpenseNote,
+  bnExpenseTitle,
+  bnMemberName
+} from '../lib/i18nBn';
 import type { MemberId, SettlementRecord, SuggestedTransfer } from '../types/tripmate';
 import { TravelIconBadge } from '../components/TravelIconBadge';
 import { Avatar } from '../components/ui/Avatar';
@@ -36,7 +45,6 @@ export function ExpenseDetailPage() {
     upsertSettlement,
     setActivePage,
     getMember,
-    getMemberName,
     pushToast
   } = useTrip();
 
@@ -61,7 +69,7 @@ export function ExpenseDetailPage() {
   const [adminAmountInput, setAdminAmountInput] = useState('');
 
   const isOrganizer = activeMemberId === 'abid';
-
+  const activeName = bnMemberName(activeMember.id, activeMember.name);
   const myEntry = detail?.memberEntries.find((m) => m.memberId === activeMemberId) ?? null;
 
   useEffect(() => {
@@ -74,30 +82,33 @@ export function ExpenseDetailPage() {
   if (!expense || !detail) {
     return (
       <div className="glass-card rounded-3xl p-8 text-center">
-        <p className="text-white font-bold">No expense found.</p>
+        <p className="text-white font-bold">খরচটি পাওয়া যায়নি।</p>
         <button onClick={() => setActivePage('home')} className="mt-3 gradient-accent-btn rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer">
-          Back to Journey
+          তালিকায় ফিরুন
         </button>
       </div>
     );
   }
 
+  const titleBn = bnExpenseTitle(expense.id, expense.title);
+  const locationBn = bnExpenseLocation(expense.id, expense.location);
+  const noteBn = bnExpenseIncludedNote(expense.id, expense.includedNote) || bnExpenseNote(expense.id, expense.notes);
   const progressPct = Math.round(((currentIndex + 1) / journeyExpenses.length) * 100);
   const enteredPoisha = myAmountInput.trim() === '' ? null : bdtToPoisha(myAmountInput);
 
   const handleSave = async (overridePoisha?: number) => {
     const val = overridePoisha !== undefined ? overridePoisha : enteredPoisha;
     if (val === null || val < 0) {
-      pushToast({ title: 'Enter a valid amount', description: 'Enter ৳0 or any positive amount.', tone: 'warning' });
+      pushToast({ title: 'সঠিক টাকার পরিমাণ লিখুন', description: '৳0 বা যেকোনো ধনাত্মক সংখ্যা দিন।', tone: 'warning' });
       return;
     }
     setSaving(true);
     try {
       await submitMemberContribution(expense.id, activeMemberId, val);
       setMyAmountInput(String(poishaToBdt(val)));
-      setSavedNotice(`Saved ${formatBDT(val)} under ${activeMember.name}!`);
+      setSavedNotice(`${activeName}-এর নামে ${formatBDT(val)} সেভ হয়েছে!`);
     } catch (err) {
-      pushToast({ title: 'Could not save', description: err instanceof Error ? err.message : 'Error', tone: 'error' });
+      pushToast({ title: 'সেভ করা যায়নি', description: err instanceof Error ? err.message : 'সমস্যা হয়েছে', tone: 'error' });
     } finally {
       setSaving(false);
     }
@@ -116,7 +127,6 @@ export function ExpenseDetailPage() {
     }
   };
 
-  // Track settlement confirmation per expense via note tag `[expense:${expense.id}]`
   const expenseTag = `[expense:${expense.id}]`;
   const getTransferRecord = (t: SuggestedTransfer): SettlementRecord | undefined =>
     state.settlements.find(
@@ -145,7 +155,7 @@ export function ExpenseDetailPage() {
         createdAt: now,
         updatedAt: now
       },
-      `Marked per-expense transfer paid for ${expense.title}`
+      `${titleBn} এর ট্রান্সফার পরিশোধিত চিহ্নিত`
     );
   };
 
@@ -159,7 +169,7 @@ export function ExpenseDetailPage() {
         confirmedAt: now,
         updatedAt: now
       },
-      `Confirmed per-expense transfer for ${expense.title}`
+      `${titleBn} এর টাকা প্রাপ্তি নিশ্চিত`
     );
   };
 
@@ -173,10 +183,10 @@ export function ExpenseDetailPage() {
             className="inline-flex items-center gap-1.5 text-slate-300 hover:text-cyan-300 font-semibold cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
-            All Expenses
+            সব খরচ
           </button>
           <span className="font-mono font-bold text-cyan-300">
-            Expense {detail.orderNumber} of {journeyExpenses.length}
+            খরচ {detail.orderNumber} / {journeyExpenses.length}
           </span>
         </div>
         <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden">
@@ -203,26 +213,26 @@ export function ExpenseDetailPage() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <Badge tone="cyan">
-                Day {expense.dayNumber} · {ordinalDay(20 + expense.dayNumber)}
+                দিন {expense.dayNumber} · {bnDayOrdinal(20 + expense.dayNumber)}
               </Badge>
-              <Badge tone="slate">{expense.category}</Badge>
+              <Badge tone="slate">{bnCategory(expense.category)}</Badge>
               {detail.overallStatus === 'verified' && (
                 <Badge tone="emerald">
-                  <CheckCircle2 className="h-3 w-3" /> Verified
+                  <CheckCircle2 className="h-3 w-3" /> যাচাইকৃত
                 </Badge>
               )}
               {(detail.overallStatus === 'needs_attention_overpaid' ||
                 detail.overallStatus === 'needs_attention_underpaid') && (
                 <Badge tone="rose">
-                  <AlertTriangle className="h-3 w-3" /> Needs attention
+                  <AlertTriangle className="h-3 w-3" /> মনোযোগ প্রয়োজন
                 </Badge>
               )}
             </div>
             <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">
-              {expense.title}
+              {titleBn}
             </h2>
-            {expense.location && (
-              <p className="text-xs text-slate-400 mt-1">{expense.location}</p>
+            {locationBn && (
+              <p className="text-xs text-slate-400 mt-1">{locationBn}</p>
             )}
           </div>
         </div>
@@ -230,49 +240,45 @@ export function ExpenseDetailPage() {
         {/* Big Group Total & Equal Share */}
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-4">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-              Total Group Cost
-            </p>
+            <p className="text-[11px] text-slate-400 font-semibold">মোট গ্রুপ খরচ</p>
             <p className="tabular-nums-bdt text-2xl sm:text-3xl font-extrabold text-white mt-1">
               {formatBDT(detail.groupTotalPoisha)}
             </p>
           </div>
           <div className="rounded-2xl bg-gradient-to-br from-cyan-500/15 to-violet-500/15 border border-cyan-400/25 p-4">
-            <p className="text-[10px] uppercase tracking-wider text-cyan-200 font-semibold">
-              Equal Share (÷4)
-            </p>
+            <p className="text-[11px] text-cyan-200 font-semibold">সমান ভাগ (৪ জন)</p>
             <p className="tabular-nums-bdt text-2xl sm:text-3xl font-extrabold text-cyan-300 mt-1">
               {formatBDT(detail.equalSharePoisha)}
             </p>
           </div>
         </div>
 
-        {(expense.includedNote || expense.notes) && (
+        {noteBn && (
           <div className="flex items-start gap-2.5 rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-3 text-xs text-cyan-100">
             <Info className="h-4 w-4 shrink-0 mt-0.5 text-cyan-300" />
-            <span>{expense.includedNote || expense.notes}</span>
+            <span>{noteBn}</span>
           </div>
         )}
       </motion.div>
 
-      {/* Personal Contribution Entry Form (STRICTLY active member only!) */}
+      {/* Personal Contribution Entry Form */}
       <section className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-400/30 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Avatar member={activeMember} size="md" showOnline />
             <div>
-              <p className="text-[11px] uppercase tracking-wider font-bold text-cyan-300">
-                Submitting as {activeMember.name}
+              <p className="text-[11px] font-bold text-cyan-300">
+                জমা দিচ্ছেন: {activeName}
               </p>
               <h3 className="font-display text-base sm:text-lg font-bold text-white">
-                How much did YOU pay for this expense?
+                এই খরচে তুমি কত টাকা দিয়েছো?
               </h3>
               <p className="text-xs text-slate-400">
-                এই খরচে তুমি নিজে মার্চেন্টকে কত টাকা দিয়েছো? (না দিয়ে থাকলে ৳0 দাও)
+                নিজে টাকা না দিয়ে থাকলে ৳0 সিলেক্ট করো (অন্যের প্রোফাইলে এন্ট্রি হবে না)।
               </p>
             </div>
           </div>
-          <span title="Locked to your selected profile" className="shrink-0">
+          <span title="শুধু তোমার নির্বাচিত প্রোফাইলে সেভ হবে" className="shrink-0">
             <Lock className="h-4 w-4 text-slate-500" />
           </span>
         </div>
@@ -290,7 +296,7 @@ export function ExpenseDetailPage() {
               setMyAmountInput(e.target.value);
               setSavedNotice(null);
             }}
-            placeholder="Enter amount (or 0)"
+            placeholder="টাকার পরিমাণ লিখো (বা 0)"
             className="w-full rounded-2xl bg-[#070C17]/80 border border-cyan-400/35 pl-11 pr-4 py-4 text-2xl sm:text-3xl font-extrabold tabular-nums-bdt text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/20"
           />
         </div>
@@ -303,21 +309,21 @@ export function ExpenseDetailPage() {
             disabled={saving}
             className="rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs font-semibold text-slate-200 cursor-pointer transition"
           >
-            ৳0 (Didn’t pay merchant)
+            ৳0 (আমি দিইনি)
           </button>
           <button
             type="button"
             onClick={() => setMyAmountInput(String(poishaToBdt(detail.equalSharePoisha)))}
             className="rounded-xl border border-cyan-400/30 bg-cyan-500/12 hover:bg-cyan-500/22 px-3.5 py-2 text-xs font-semibold text-cyan-200 cursor-pointer transition"
           >
-            Equal Share ({formatBDT(detail.equalSharePoisha)})
+            সমান ভাগ ({formatBDT(detail.equalSharePoisha)})
           </button>
           <button
             type="button"
             onClick={() => setMyAmountInput(String(poishaToBdt(detail.groupTotalPoisha)))}
             className="rounded-xl border border-violet-400/30 bg-violet-500/12 hover:bg-violet-500/22 px-3.5 py-2 text-xs font-semibold text-violet-200 cursor-pointer transition"
           >
-            Paid Full Total ({formatBDT(detail.groupTotalPoisha)})
+            পুরো খরচ দিয়েছি ({formatBDT(detail.groupTotalPoisha)})
           </button>
         </div>
 
@@ -329,10 +335,10 @@ export function ExpenseDetailPage() {
         >
           <Save className="h-4.5 w-4.5" />
           {saving
-            ? 'Saving...'
+            ? 'সেভ হচ্ছে...'
             : myEntry && myEntry.status !== 'waiting'
-            ? `Update ${activeMember.name}’s Contribution`
-            : `Save ${activeMember.name}’s Contribution`}
+            ? `${activeName}-এর হিসাব আপডেট করুন`
+            : `${activeName}-এর হিসাব সেভ করুন`}
         </button>
 
         {savedNotice && (
@@ -346,7 +352,7 @@ export function ExpenseDetailPage() {
                 onClick={() => openExpenseDetail(nextExpense.id)}
                 className="font-bold underline underline-offset-4 text-white cursor-pointer"
               >
-                Next Expense →
+                পরবর্তী খরচ →
               </button>
             )}
           </div>
@@ -358,41 +364,40 @@ export function ExpenseDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-base sm:text-lg font-bold text-white">
-              Live Contribution Status ({detail.submittedCount}/4)
+              লাইভ জমার অবস্থা ({detail.submittedCount}/4)
             </h3>
             <p className="text-xs text-slate-400">
-              Submitted total:{' '}
+              মোট জমা:{' '}
               <strong className="tabular-nums-bdt text-white">{formatBDT(detail.submittedSumPoisha)}</strong>{' '}
-              of <strong className="tabular-nums-bdt text-slate-200">{formatBDT(detail.groupTotalPoisha)}</strong>
+              / <strong className="tabular-nums-bdt text-slate-200">{formatBDT(detail.groupTotalPoisha)}</strong>
             </p>
           </div>
 
           {detail.overallStatus === 'verified' ? (
             <Badge tone="emerald">
-              <Sparkles className="h-3 w-3" /> Complete &amp; Exact
+              <Sparkles className="h-3 w-3" /> সম্পন্ন ও সঠিক
             </Badge>
           ) : detail.overallStatus === 'needs_attention_overpaid' ? (
             <Badge tone="rose">
-              <AlertTriangle className="h-3 w-3" /> Overpaid +{formatBDT(Math.abs(detail.remainingPoisha))}
+              <AlertTriangle className="h-3 w-3" /> বেশি জমা +{formatBDT(Math.abs(detail.remainingPoisha))}
             </Badge>
           ) : detail.overallStatus === 'needs_attention_underpaid' ? (
             <Badge tone="amber">
-              <AlertTriangle className="h-3 w-3" /> Short by {formatBDT(detail.remainingPoisha)}
+              <AlertTriangle className="h-3 w-3" /> কম আছে {formatBDT(detail.remainingPoisha)}
             </Badge>
           ) : (
             <Badge tone="slate">
-              <Clock className="h-3 w-3" /> Remaining {formatBDT(Math.max(0, detail.remainingPoisha))}
+              <Clock className="h-3 w-3" /> বাকি {formatBDT(Math.max(0, detail.remainingPoisha))}
             </Badge>
           )}
         </div>
 
-        {/* Warning / Verification Banner */}
         {detail.overallStatus === 'needs_attention_overpaid' && (
           <div className="rounded-2xl border border-rose-400/35 bg-rose-500/12 p-3.5 text-xs text-rose-200 flex items-start gap-2.5">
             <ShieldAlert className="h-4.5 w-4.5 shrink-0 mt-0.5 text-rose-300" />
             <span>
-              <strong>Overpayment Warning:</strong> Total submitted ({formatBDT(detail.submittedSumPoisha)}) exceeds the group expense ({formatBDT(detail.groupTotalPoisha)}) by{' '}
-              <strong className="tabular-nums-bdt">{formatBDT(Math.abs(detail.remainingPoisha))}</strong>. Settlement is paused until entries are verified.
+              <strong>অতিরিক্ত জমার সতর্কতা:</strong> মোট জমা ({formatBDT(detail.submittedSumPoisha)}) খরচের চেয়ে{' '}
+              <strong className="tabular-nums-bdt">{formatBDT(Math.abs(detail.remainingPoisha))}</strong> বেশি। যাচাই না হওয়া পর্যন্ত নিষ্পত্তি স্থগিত আছে।
             </span>
           </div>
         )}
@@ -401,8 +406,8 @@ export function ExpenseDetailPage() {
           <div className="rounded-2xl border border-amber-400/35 bg-amber-500/12 p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
             <AlertTriangle className="h-4.5 w-4.5 shrink-0 mt-0.5 text-amber-300" />
             <span>
-              <strong>Needs Attention:</strong> All 4 members submitted, but the total is short by{' '}
-              <strong className="tabular-nums-bdt">{formatBDT(detail.remainingPoisha)}</strong>. Please double-check who paid the rest before finalizing settlement.
+              <strong>মনোযোগ প্রয়োজন:</strong> ৪ জনই জমা দিয়েছেন, কিন্তু মোট জমা{' '}
+              <strong className="tabular-nums-bdt">{formatBDT(detail.remainingPoisha)}</strong> কম আছে। দয়া করে সবার হিসাব মিলিয়ে নিন।
             </span>
           </div>
         )}
@@ -411,6 +416,7 @@ export function ExpenseDetailPage() {
         <div className="space-y-2.5">
           {detail.memberEntries.map((entry) => {
             const m = getMember(entry.memberId);
+            const mName = bnMemberName(m.id, m.name);
             const isMe = m.id === activeMemberId;
             const isWaiting = entry.status === 'waiting';
             const statusTone =
@@ -423,12 +429,12 @@ export function ExpenseDetailPage() {
                 : 'amber';
             const statusLabel =
               entry.status === 'verified'
-                ? 'Verified'
+                ? 'যাচাইকৃত'
                 : entry.status === 'updated'
-                ? 'Updated'
+                ? 'আপডেট করেছেন'
                 : entry.status === 'submitted'
-                ? 'Submitted'
-                : 'Waiting for input';
+                ? 'জমা দিয়েছেন'
+                : 'অপেক্ষমান';
 
             return (
               <div
@@ -447,14 +453,14 @@ export function ExpenseDetailPage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-display text-sm font-bold text-white">
-                          {m.name} {isMe && <span className="text-[11px] text-cyan-300">(You)</span>}
+                          {mName} {isMe && <span className="text-[11px] text-cyan-300">(তুমি)</span>}
                         </p>
                         <Badge tone={statusTone}>{statusLabel}</Badge>
                       </div>
                       <p className="text-[11px] text-slate-400 mt-0.5">
                         {isWaiting
-                          ? 'No response yet (not counted as ৳0)'
-                          : `Updated ${entry.recordedAt ? formatRelativeTime(entry.recordedAt) : 'just now'}`}
+                          ? 'এখনো জমা দেননি (৳0 ধরা হয়নি)'
+                          : `আপডেট: ${entry.recordedAt ? formatRelativeTime(entry.recordedAt) : 'এইমাত্র'}`}
                       </p>
                     </div>
                   </div>
@@ -483,7 +489,6 @@ export function ExpenseDetailPage() {
                   </div>
                 </div>
 
-                {/* Organizer explicit override only */}
                 {isOrganizer && !isMe && (
                   <div className="flex justify-end">
                     {adminTargetId === m.id ? (
@@ -491,7 +496,7 @@ export function ExpenseDetailPage() {
                         <input
                           type="number"
                           min="0"
-                          placeholder="BDT"
+                          placeholder="টাকা"
                           value={adminAmountInput}
                           onChange={(e) => setAdminAmountInput(e.target.value)}
                           className="w-28 rounded-lg bg-[#070C17] border border-white/15 px-2.5 py-1 text-xs text-white tabular-nums-bdt"
@@ -500,13 +505,13 @@ export function ExpenseDetailPage() {
                           onClick={() => handleAdminSave(m.id)}
                           className="rounded-lg bg-cyan-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 cursor-pointer"
                         >
-                          Save
+                          সেভ
                         </button>
                         <button
                           onClick={() => setAdminTargetId(null)}
                           className="text-[11px] text-slate-400 cursor-pointer"
                         >
-                          Cancel
+                          বাতিল
                         </button>
                       </div>
                     ) : (
@@ -519,7 +524,7 @@ export function ExpenseDetailPage() {
                         }}
                         className="text-[10px] font-medium text-slate-400 hover:text-cyan-300 underline cursor-pointer"
                       >
-                        Admin edit {m.name}’s entry
+                        অ্যাডমিন হিসেবে {mName}-এর হিসাব এডিট করুন
                       </button>
                     )}
                   </div>
@@ -530,7 +535,7 @@ export function ExpenseDetailPage() {
         </div>
       </section>
 
-      {/* Per-Expense Settlement Card (ONLY shown once all 4 submitted AND sum === total!) */}
+      {/* Per-Expense Settlement Card */}
       {detail.isFinalized && (
         <motion.section
           initial={{ opacity: 0, scale: 0.98 }}
@@ -541,18 +546,18 @@ export function ExpenseDetailPage() {
             <div>
               <h3 className="font-display text-lg font-bold text-white flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                Settlement for This Expense
+                এই খরচের নিষ্পত্তি (কে কাকে দেবে)
               </h3>
               <p className="text-xs text-slate-400">
-                Minimum transfers needed — never added as a new expense.
+                সবচেয়ে কম লেনদেন — এটি নতুন খরচ হিসেবে কখনো যোগ হবে না।
               </p>
             </div>
-            <Badge tone="emerald">Finalized</Badge>
+            <Badge tone="emerald">চূড়ান্ত</Badge>
           </div>
 
           {detail.suggestedTransfers.length === 0 ? (
             <p className="text-sm font-semibold text-emerald-300">
-              Everyone paid their exact equal share! No transfer needed.
+              সবাই সমান টাকা দিয়েছেন! কোনো লেনদেন বাকি নেই।
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -567,9 +572,9 @@ export function ExpenseDetailPage() {
                   >
                     <div className="flex items-center gap-2.5">
                       <Avatar member={payer} size="sm" />
-                      <span className="font-bold text-rose-300 text-sm">{payer.name}</span>
+                      <span className="font-bold text-rose-300 text-sm">{bnMemberName(payer.id, payer.name)}</span>
                       <ArrowRight className="h-4 w-4 text-cyan-400" />
-                      <span className="font-bold text-emerald-300 text-sm">{receiver.name}</span>
+                      <span className="font-bold text-emerald-300 text-sm">{bnMemberName(receiver.id, receiver.name)}</span>
                       <Avatar member={receiver} size="sm" />
                     </div>
 
@@ -578,20 +583,20 @@ export function ExpenseDetailPage() {
                         {formatBDT(t.amountPoisha)}
                       </span>
                       {record?.status === 'confirmed' ? (
-                        <Badge tone="emerald">Confirmed ✓</Badge>
+                        <Badge tone="emerald">নিশ্চিত ✓</Badge>
                       ) : record?.status === 'paid' ? (
                         <button
                           onClick={() => handleConfirmTransfer(record)}
                           className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 cursor-pointer"
                         >
-                          Confirm Receipt
+                          প্রাপ্তি নিশ্চিত
                         </button>
                       ) : (
                         <button
                           onClick={() => handleMarkTransferPaid(t)}
                           className="gradient-accent-btn rounded-xl px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
                         >
-                          Mark Paid
+                          পরিশোধিত
                         </button>
                       )}
                     </div>
@@ -611,8 +616,8 @@ export function ExpenseDetailPage() {
           className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] px-3.5 py-2.5 text-xs font-semibold text-white disabled:opacity-35 cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">Previous Expense</span>
-          <span className="sm:hidden">Prev</span>
+          <span className="hidden sm:inline">আগের খরচ</span>
+          <span className="sm:hidden">আগের</span>
         </button>
 
         <button
@@ -621,15 +626,15 @@ export function ExpenseDetailPage() {
           className="flex-1 max-w-[200px] gradient-accent-btn inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-4 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
         >
           <Save className="h-3.5 w-3.5" />
-          Save Contribution
+          জমা সেভ করুন
         </button>
 
         <button
           onClick={() => (nextExpense ? openExpenseDetail(nextExpense.id) : setActivePage('settlement'))}
           className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/15 hover:bg-cyan-500/25 px-3.5 py-2.5 text-xs font-semibold text-cyan-200 cursor-pointer"
         >
-          <span className="hidden sm:inline">{nextExpense ? 'Next Expense' : 'Final Settlement'}</span>
-          <span className="sm:hidden">{nextExpense ? 'Next' : 'Settle'}</span>
+          <span className="hidden sm:inline">{nextExpense ? 'পরবর্তী খরচ' : 'চূড়ান্ত হিসাব'}</span>
+          <span className="sm:hidden">{nextExpense ? 'পরবর্তী' : 'হিসাব'}</span>
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>

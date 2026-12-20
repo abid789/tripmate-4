@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Filter, Receipt, User } from
 import { useTrip } from '../store/TripContext';
 import { ALL_CATEGORIES } from '../lib/finance';
 import { formatBDT, formatRelativeTime } from '../lib/format';
+import { bnCategory, bnExpenseTitle, bnMemberName, bnMemberTagline } from '../lib/i18nBn';
 import type { ExpenseCategory } from '../types/tripmate';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
@@ -81,7 +82,7 @@ export function MembersPage() {
               <div className="flex items-center gap-2.5">
                 <Avatar member={m} size="md" showOnline />
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-white truncate">{m.name}</p>
+                  <p className="font-display text-sm font-bold text-white truncate">{bnMemberName(m.id, m.name)}</p>
                   <p
                     className={`tabular-nums-bdt text-xs font-semibold ${
                       mb.netBalancePoisha > 0
@@ -107,18 +108,18 @@ export function MembersPage() {
             <Avatar member={member} size="xl" showOnline />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display text-2xl font-extrabold text-white">{member.name}</h2>
+                <h2 className="font-display text-2xl font-extrabold text-white">{bnMemberName(member.id, member.name)}</h2>
                 <Badge tone={member.role === 'organizer' ? 'cyan' : 'violet'}>
                   <User className="h-3 w-3" />
-                  {member.role === 'organizer' ? 'Organizer' : member.tagline}
+                  {member.role === 'organizer' ? 'আয়োজক' : bnMemberTagline(member.id, member.tagline)}
                 </Badge>
               </div>
               <p className="text-xs text-slate-400 mt-1">
                 {isPos
-                  ? `Should receive ${formatBDT(balance.netBalancePoisha)} from the group`
+                  ? `দলের কাছ থেকে ${formatBDT(balance.netBalancePoisha)} পাবেন`
                   : isNeg
-                  ? `Owes ${formatBDT(Math.abs(balance.netBalancePoisha))} to the group`
-                  : 'Completely settled — ৳0 remaining balance'}
+                  ? `দলকে ${formatBDT(Math.abs(balance.netBalancePoisha))} দেবেন`
+                  : 'সম্পূর্ণ মিটে গেছে — ৳0 ব্যালেন্স'}
               </p>
             </div>
           </div>
@@ -132,8 +133,8 @@ export function MembersPage() {
                 : 'border-white/15 bg-white/[0.04]'
             }`}
           >
-            <p className="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">
-              Current Net Balance
+            <p className="text-[10px] text-slate-300 font-semibold">
+              বর্তমান নিট ব্যালেন্স
             </p>
             <p
               className={`tabular-nums-bdt text-2xl font-extrabold ${
@@ -148,30 +149,30 @@ export function MembersPage() {
         {/* KPIs */}
         <div className="mt-5 grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
-            <p className="text-[11px] text-slate-400">Total Paid (Shared)</p>
+            <p className="text-[11px] text-slate-400">মোট দিয়েছেন (শেয়ার্ড)</p>
             <p className="mt-1 tabular-nums-bdt text-lg font-bold text-white">{formatBDT(balance.totalPaidPoisha)}</p>
           </div>
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
-            <p className="text-[11px] text-slate-400">Equal Share (÷4)</p>
+            <p className="text-[11px] text-slate-400">সমান ভাগ (÷৪)</p>
             <p className="mt-1 tabular-nums-bdt text-lg font-bold text-cyan-300">{formatBDT(balance.equalSharePoisha)}</p>
             {balance.roundingAdjustmentPoisha !== 0 && (
-              <p className="text-[10px] text-amber-300">incl. {balance.roundingAdjustmentPoisha > 0 ? '+' : ''}{balance.roundingAdjustmentPoisha}p rounding</p>
+              <p className="text-[10px] text-amber-300">{balance.roundingAdjustmentPoisha > 0 ? '+' : ''}{balance.roundingAdjustmentPoisha} পয়সা রাউন্ডিং</p>
             )}
           </div>
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
-            <p className="text-[11px] text-slate-400">To Receive</p>
+            <p className="text-[11px] text-slate-400">পাবেন</p>
             <p className="mt-1 tabular-nums-bdt text-lg font-bold text-emerald-300">
               {isPos ? formatBDT(balance.netBalancePoisha) : '৳0'}
             </p>
           </div>
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
-            <p className="text-[11px] text-slate-400">To Pay</p>
+            <p className="text-[11px] text-slate-400">দেবেন</p>
             <p className="mt-1 tabular-nums-bdt text-lg font-bold text-rose-300">
               {isNeg ? formatBDT(Math.abs(balance.netBalancePoisha)) : '৳0'}
             </p>
           </div>
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
-            <p className="text-[11px] text-slate-400">Personal (Excl.)</p>
+            <p className="text-[11px] text-slate-400">ব্যক্তিগত (বাদ)</p>
             <p className="mt-1 tabular-nums-bdt text-lg font-bold text-pink-300">
               {formatBDT(balance.personalPaidPoisha)}
             </p>
@@ -184,10 +185,10 @@ export function MembersPage() {
         <div className="glass-card rounded-3xl p-5 space-y-3">
           <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
             <ArrowUpRight className="h-4.5 w-4.5 text-amber-300" />
-            Pending Settlements ({pendingSettlements.length})
+            বাকি লেনদেন ({pendingSettlements.length})
           </h3>
           {pendingSettlements.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">No pending transfers involving {member.name}.</p>
+            <p className="text-xs text-slate-400 py-4">{bnMemberName(member.id, member.name)}-এর কোনো বাকি লেনদেন নেই।</p>
           ) : (
             <div className="space-y-2">
               {pendingSettlements.map((t) => {
@@ -222,10 +223,10 @@ export function MembersPage() {
         <div className="glass-card rounded-3xl p-5 space-y-3">
           <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
             <CheckCircle2 className="h-4.5 w-4.5 text-emerald-300" />
-            Completed Settlements ({completedSettlements.length})
+            সম্পন্ন লেনদেন ({completedSettlements.length})
           </h3>
           {completedSettlements.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">No completed settlement transfers yet.</p>
+            <p className="text-xs text-slate-400 py-4">এখনো কোনো সম্পন্ন লেনদেন নেই।</p>
           ) : (
             <div className="space-y-2">
               {completedSettlements.map((s) => (
@@ -248,7 +249,7 @@ export function MembersPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
             <Receipt className="h-4.5 w-4.5 text-cyan-300" />
-            {member.name}’s Contribution History
+            {bnMemberName(member.id, member.name)}-এর খরচের ইতিহাস
           </h3>
           <div className="flex items-center gap-2">
             <Filter className="h-3.5 w-3.5 text-slate-500" />
@@ -257,9 +258,9 @@ export function MembersPage() {
               onChange={(e) => setDayFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
               className="rounded-lg bg-[#0D1526] border border-white/12 px-2.5 py-1.5 text-xs text-slate-200"
             >
-              <option value="all">All Days</option>
+              <option value="all">সব দিন</option>
               {[1, 2, 3, 4, 5].map((d) => (
-                <option key={d} value={d}>Day {d}</option>
+                <option key={d} value={d}>দিন {d}</option>
               ))}
             </select>
             <select
@@ -267,9 +268,9 @@ export function MembersPage() {
               onChange={(e) => setCategoryFilter(e.target.value as ExpenseCategory | 'all')}
               className="rounded-lg bg-[#0D1526] border border-white/12 px-2.5 py-1.5 text-xs text-slate-200"
             >
-              <option value="all">All Categories</option>
+              <option value="all">সব ক্যাটাগরি</option>
               {ALL_CATEGORIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>{bnCategory(c)}</option>
               ))}
             </select>
           </div>
@@ -277,7 +278,7 @@ export function MembersPage() {
 
         {myContributions.length === 0 ? (
           <p className="text-xs text-slate-400 py-6 text-center">
-            No confirmed payments recorded for {member.name} under this filter.
+            {bnMemberName(member.id, member.name)}-এর কোনো নিশ্চিত খরচ পাওয়া যায়নি।
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -289,13 +290,13 @@ export function MembersPage() {
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-semibold text-white truncate">{expense.title}</p>
+                    <p className="text-sm font-semibold text-white truncate">{bnExpenseTitle(expense.id, expense.title)}</p>
                     <Badge tone={expense.isShared ? 'cyan' : 'pink'}>
-                      {expense.isShared ? 'Shared' : 'Personal'}
+                      {expense.isShared ? 'শেয়ার্ড' : 'ব্যক্তিগত'}
                     </Badge>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Day {expense.dayNumber} · {expense.date} · {expense.category} · Total {formatBDT(expense.groupTotalPoisha)}
+                    দিন {expense.dayNumber} · {expense.date} · {bnCategory(expense.category)} · মোট {formatBDT(expense.groupTotalPoisha)}
                   </p>
                 </div>
                 <span className="tabular-nums-bdt text-sm font-bold text-emerald-300 shrink-0">
@@ -310,9 +311,9 @@ export function MembersPage() {
       {/* Personal & Recent Activity */}
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-white">Personal Expense History</h3>
+          <h3 className="font-display text-base font-bold text-white">ব্যক্তিগত খরচের ইতিহাস</h3>
           {myPersonalExpenses.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">No personal (excluded) expenses recorded.</p>
+            <p className="text-xs text-slate-400 py-4">কোনো ব্যক্তিগত খরচ নেই।</p>
           ) : (
             myPersonalExpenses.map((e) => (
               <div key={e.id} className="flex items-center justify-between rounded-2xl bg-pink-500/10 border border-pink-400/20 p-3 text-xs">
@@ -324,9 +325,9 @@ export function MembersPage() {
         </div>
 
         <div className="glass-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-white">Recent Activity by {member.name}</h3>
+          <h3 className="font-display text-base font-bold text-white">{bnMemberName(member.id, member.name)}-এর সাম্প্রতিক কার্যক্রম</h3>
           {memberActivity.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">No activity logged yet.</p>
+            <p className="text-xs text-slate-400 py-4">এখনো কোনো কার্যক্রম নেই।</p>
           ) : (
             memberActivity.map((a) => (
               <div key={a.id} className="flex items-center justify-between gap-2 text-xs border-b border-white/[0.06] pb-2 last:border-0">

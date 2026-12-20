@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Cloud, Copy, KeyRound, LogIn, LogOut, Plus, ShieldCheck, Users } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import { Avatar } from '../components/ui/Avatar';
+import { bnMemberName, bnMemberTagline } from '../lib/i18nBn';
 import { Badge } from '../components/ui/Badge';
 import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '../services/firebase';
 import type { MemberId } from '../types/tripmate';
@@ -123,23 +124,25 @@ export function JoinTripPage() {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="font-display text-lg font-bold text-white">
-                  Private Trip Room Access
+                  প্রাইভেট ট্রিপ রুম অ্যাক্সেস
                 </h2>
                 <Badge tone={syncMode === 'cloud' ? 'emerald' : 'cyan'}>
-                  {syncMode === 'cloud' ? 'Firebase Cloud Live' : 'Local Mode (IndexedDB)'}
+                  {syncMode === 'cloud' ? 'লাইভ ক্লাউড সিঙ্ক চালু' : 'লোকাল মোড'}
                 </Badge>
               </div>
               <p className="mt-1 text-xs sm:text-sm text-slate-300 max-w-2xl">
-                {isCloudConfigured
-                  ? 'Firebase credentials detected! Sign in below to create or join your private Firestore trip room secured by Auth UID rules.'
-                  : 'Firebase credentials are not configured in .env yet. You are in Local Sandbox Mode (IndexedDB + multi-tab live sync across 4 browser tabs). Add your Firebase keys to enable true cross-device cloud sync.'}
+                {syncMode === 'cloud'
+                  ? 'Supabase লাইভ ক্লাউড সিঙ্ক সক্রিয় আছে! এই ইনভাইট লিংকটি বন্ধুদের সাথে শেয়ার করলেই ৪টি ফোনেই রিয়েল-টাইম আপডেট হবে।'
+                  : isCloudConfigured
+                  ? 'ক্লাউড কনফিগারেশন পাওয়া গেছে। নেট অন থাকলেই অটোমেটিক লাইভ রুমে যুক্ত হবে।'
+                  : 'এখন লোকাল মোডে চলছে। ক্লাউড কী যুক্ত করলে সব ফোনে রিয়েল-টাইম সিঙ্ক হবে।'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <div className="rounded-xl bg-white/[0.06] border border-white/12 px-3.5 py-2 text-center">
-              <p className="text-[10px] uppercase tracking-wider text-slate-400">Room Code</p>
+              <p className="text-[10px] text-slate-400">রুম কোড</p>
               <p className="font-mono text-sm font-bold text-cyan-300 tracking-wider">{state.trip.inviteCode}</p>
             </div>
             <button
@@ -147,7 +150,7 @@ export function JoinTripPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] hover:bg-white/[0.12] px-3.5 py-3 text-xs font-semibold text-white cursor-pointer transition"
             >
               {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-              {copied ? 'Copied' : 'Copy Link'}
+              {copied ? 'কপি হয়েছে' : 'লিংক কপি'}
             </button>
           </div>
         </div>
@@ -188,8 +191,8 @@ export function JoinTripPage() {
                 >
                   <Avatar member={m} size="md" showOnline />
                   <div className="text-center">
-                    <p className="text-sm font-bold text-white">{m.name}</p>
-                    <p className="text-[10px] text-slate-400">{m.tagline}</p>
+                    <p className="text-sm font-bold text-white">{bnMemberName(m.id, m.name)}</p>
+                    <p className="text-[10px] text-slate-400">{bnMemberTagline(m.id, m.tagline)}</p>
                   </div>
                 </button>
               ))}

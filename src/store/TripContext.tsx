@@ -27,6 +27,7 @@ import {
   upsertSingleMemberContribution
 } from '../lib/finance';
 import { createId, generateInviteCode, getTourDateISO } from '../lib/format';
+import { bnMemberName } from '../lib/i18nBn';
 import { createInitialTripState, DEFAULT_TRIP_ID } from '../data/seedData';
 import { getFirebaseServices, isFirebaseConfigured, signOutFirebase } from '../services/firebase';
 import { ensureSupabaseSession, isSupabaseConfigured } from '../services/supabase';
@@ -214,11 +215,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onOnline = () => {
       setIsOnline(true);
-      pushToast({ title: 'Back online', description: 'Checking pending changes to sync.', tone: 'success' });
+      pushToast({ title: 'ইন্টারনেট ফিরে এসেছে', description: 'বাকি থাকা পরিবর্তনগুলো সিঙ্ক করা হচ্ছে।', tone: 'success' });
     };
     const onOffline = () => {
       setIsOnline(false);
-      pushToast({ title: 'You are offline', description: 'Changes will save locally and auto-sync when reconnected.', tone: 'warning' });
+      pushToast({ title: 'আপনি অফলাইনে আছেন', description: 'হিসাব ফোনে সেভ থাকবে, নেট আসতেই অটো সিঙ্ক হবে।', tone: 'warning' });
     };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -674,8 +675,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       }
 
       pushToast({
-        title: exists ? 'Expense updated' : 'Expense saved',
-        description: !isOnline ? 'Queued offline — will sync automatically.' : saved.title,
+        title: exists ? 'খরচ আপডেট হয়েছে' : 'খরচ সেভ হয়েছে',
+        description: !isOnline ? 'অফলাইনে জমা হয়েছে — নেট এলেই সিঙ্ক হবে।' : saved.title,
         tone: !isOnline ? 'warning' : 'success'
       });
     },
@@ -1091,7 +1092,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   );
 
   const getMemberName = useCallback(
-    (id: MemberId) => getMember(id).name,
+    (id: MemberId) => bnMemberName(id, getMember(id).name),
     [getMember]
   );
 

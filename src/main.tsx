@@ -6,17 +6,30 @@ import App from './App';
 
 /**
  * Automatic PWA update engine for installed phones (Android & iOS).
- * Checks for a newly deployed version on launch, whenever the app returns
- * to the foreground, when the phone comes back online, and every 2 minutes.
- * Applies updates automatically without clearing IndexedDB trip data.
+ * Every time the user opens or returns to the app:
+ * 1. Immediately checks for a newly deployed Service Worker (`registration.update()`).
+ * 2. If a waiting worker exists on launch, promotes it immediately (`SKIP_WAITING`).
+ * 3. Reloads once cleanly when `controllerchange` fires so the latest UI, logic & photos appear automatically.
+ * IndexedDB trip data & Supabase auth sessions are never cleared.
  */
 if ('serviceWorker' in navigator) {
   let refreshing = false;
   let swRegistration: ServiceWorkerRegistration | undefined;
 
-  const checkForAppUpdate = () => {
+  const activateWaitingWorker = (reg?: ServiceWorkerRegistration) => {
+    if (reg?.waiting) {
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+  };
+
+  const checkForAppUpdate = async () => {
     if (!navigator.onLine || !swRegistration) return;
-    swRegistration.update().catch(() => {});
+    try {
+      await swRegistration.update();
+      activateWaitingWorker(swRegistration);
+    } catch {
+      // ignore transient offline errors
+    }
   };
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -29,27 +42,34 @@ if ('serviceWorker' in navigator) {
     immediate: true,
     onRegisteredSW(_swUrl, registration) {
       swRegistration = registration;
-      if (registration) {
-        // Immediately check once on startup
-        checkForAppUpdate();
-        // Periodically poll while app stays open
-        window.setInterval(checkForAppUpdate, 2 * 60 * 1000);
-        // Check whenever user switches back to the installed app
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
-            checkForAppUpdate();
-          }
-        });
-        window.addEventListener('focus', checkForAppUpdate);
-        window.addEventListener('online', checkForAppUpdate);
-      }
+      if (!registration) return;
+
+      // Immediately activate any waiting worker & check for a fresh deployment on app open
+      activateWaitingWorker(registration);
+      void checkForAppUpdate();
+
+      // Re-check every 60 seconds while the app stays open online
+      window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          void checkForAppUpdate();
+        }
+      }, 60 * 1000);
+
+      // Re-check immediately whenever the user reopens or switches back to the installed app
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          void checkForAppUpdate();
+        }
+      });
+      window.addEventListener('focus', () => void checkForAppUpdate());
+      window.addEventListener('pageshow', () => void checkForAppUpdate());
+      window.addEventListener('online', () => void checkForAppUpdate());
     },
     onNeedRefresh() {
-      // Activate new Service Worker right away & reload cleanly
-      updateSW(true);
+      void updateSW(true);
     },
     onOfflineReady() {
-      console.info('TRIPMATE 4 is ready for offline use.');
+      console.info('ট্রিপমেট ৪ অফলাইন ব্যবহারের জন্য প্রস্তুত।');
     }
   });
 }

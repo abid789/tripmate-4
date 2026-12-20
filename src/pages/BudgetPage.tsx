@@ -3,7 +3,8 @@ import { AlertTriangle, Download, PieChart, Save } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import { ALL_CATEGORIES, bdtToPoisha, poishaToBdt } from '../lib/finance';
 import { exportTripReportPDF } from '../lib/export';
-import { formatBDT, ordinalDay } from '../lib/format';
+import { formatBDT } from '../lib/format';
+import { bnCategory, bnDayOrdinal } from '../lib/i18nBn';
 import { Badge } from '../components/ui/Badge';
 
 export function BudgetPage() {
@@ -40,16 +41,15 @@ export function BudgetPage() {
 
   return (
     <div className="space-y-5">
-      {/* Top Overview */}
       <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
               <PieChart className="h-5 w-5 text-cyan-300" />
-              Complete Planned vs Actual Budget
+              পরিকল্পিত বনাম আসল বাজেট
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Initial planned budget: ৳34,500 group total · ৳8,625 per person (÷4).
+              মোট পরিকল্পিত বাজেট ৳৩৪,৫০০ · জনপ্রতি ৳৮,৬২৫ (৪ জন)।
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -58,14 +58,14 @@ export function BudgetPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
             >
               <Download className="h-3.5 w-3.5 text-violet-300" />
-              Export PDF
+              PDF রিপোর্ট
             </button>
             {!editingTargets ? (
               <button
                 onClick={startEdit}
                 className="gradient-accent-btn rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
               >
-                Edit Targets
+                বাজেট এডিট
               </button>
             ) : (
               <button
@@ -73,23 +73,22 @@ export function BudgetPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 cursor-pointer"
               >
                 <Save className="h-3.5 w-3.5" />
-                Save
+                সেভ
               </button>
             )}
           </div>
         </div>
 
-        {/* Main Progress Bar */}
         <div className="space-y-2">
           <div className="flex items-end justify-between text-xs">
             <div>
-              <span className="text-slate-400">Actual Confirmed: </span>
+              <span className="text-slate-400">নিশ্চিত আসল খরচ: </span>
               <span className="tabular-nums-bdt text-base font-bold text-emerald-300">
                 {formatBDT(summary.totalConfirmedSharedPoisha)}
               </span>
             </div>
             <div className="text-right">
-              <span className="text-slate-400">Planned: </span>
+              <span className="text-slate-400">পরিকল্পিত: </span>
               <span className="tabular-nums-bdt text-base font-bold text-white">
                 {formatBDT(summary.totalPlannedPoisha)}
               </span>
@@ -108,9 +107,9 @@ export function BudgetPage() {
             />
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-400">
-            <span>{usedPct}% utilized</span>
+            <span>{usedPct}% ব্যবহৃত</span>
             <span>
-              Remaining:{' '}
+              বাকি:{' '}
               <span className={`tabular-nums-bdt font-semibold ${summary.remainingPlannedBudgetPoisha < 0 ? 'text-rose-400' : 'text-cyan-300'}`}>
                 {formatBDT(summary.remainingPlannedBudgetPoisha)}
               </span>
@@ -118,11 +117,10 @@ export function BudgetPage() {
           </div>
         </div>
 
-        {/* Budget Alert Threshold */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5 text-xs">
           <div className="flex items-center gap-2 text-slate-300">
             <AlertTriangle className="h-4 w-4 text-amber-300" />
-            <span>Alert threshold when spending reaches <strong className="text-white">{alertPct}%</strong> of planned budget</span>
+            <span>খরচ <strong className="text-white">{alertPct}%</strong> ছাড়ালে সতর্কবার্তা দেখাবে</span>
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -141,7 +139,6 @@ export function BudgetPage() {
         </div>
       </div>
 
-      {/* Category Variance Cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {ALL_CATEGORIES.map((cat) => {
           const targetObj = state.trip.budgetTargets.find((t) => t.category === cat);
@@ -153,13 +150,13 @@ export function BudgetPage() {
           return (
             <div key={cat} className="glass-card rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-display text-sm font-bold text-white truncate">{cat}</p>
+                <p className="font-display text-sm font-bold text-white truncate">{bnCategory(cat)}</p>
                 {over ? (
-                  <Badge tone="rose">Over</Badge>
+                  <Badge tone="rose">বেশি</Badge>
                 ) : planned > 0 ? (
                   <Badge tone="cyan">{pct}%</Badge>
                 ) : (
-                  <Badge tone="slate">Extra</Badge>
+                  <Badge tone="slate">অতিরিক্ত</Badge>
                 )}
               </div>
 
@@ -178,7 +175,7 @@ export function BudgetPage() {
                 <div className="space-y-1">
                   <p className="tabular-nums-bdt text-lg font-bold text-white">{formatBDT(actual)}</p>
                   <p className="text-[11px] text-slate-400">
-                    of <span className="tabular-nums-bdt text-slate-200">{formatBDT(planned)}</span> target
+                    লক্ষ্য <span className="tabular-nums-bdt text-slate-200">{formatBDT(planned)}</span>
                   </p>
                 </div>
               )}
@@ -194,23 +191,22 @@ export function BudgetPage() {
         })}
       </div>
 
-      {/* Initial Planned Budget Reference Table */}
       <div className="glass-card rounded-3xl p-5 space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="font-display text-base font-bold text-white">Day-wise Breakdown (21st–25th)</h3>
+          <h3 className="font-display text-base font-bold text-white">দিনভিত্তিক হিসাব (২১শে–২৫শে)</h3>
           <span className="text-xs text-slate-400">
-            Targets sum: <span className="tabular-nums-bdt text-white font-semibold">{formatBDT(totalTargetPoisha)}</span>
+            মোট লক্ষ্য: <span className="tabular-nums-bdt text-white font-semibold">{formatBDT(totalTargetPoisha)}</span>
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs sm:text-sm text-left">
             <thead>
-              <tr className="text-slate-400 border-b border-white/10 text-[11px] uppercase tracking-wider">
-                <th className="py-2.5 pr-3">Day</th>
-                <th className="py-2.5 px-3 text-right">Planned</th>
-                <th className="py-2.5 px-3 text-right">Per Person (÷4)</th>
-                <th className="py-2.5 px-3 text-right">Actual Confirmed</th>
-                <th className="py-2.5 pl-3 text-right">Variance</th>
+              <tr className="text-slate-400 border-b border-white/10 text-[11px]">
+                <th className="py-2.5 pr-3">দিন</th>
+                <th className="py-2.5 px-3 text-right">পরিকল্পিত</th>
+                <th className="py-2.5 px-3 text-right">জনপ্রতি (÷৪)</th>
+                <th className="py-2.5 px-3 text-right">আসল নিশ্চিত</th>
+                <th className="py-2.5 pl-3 text-right">পার্থক্য</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
@@ -220,7 +216,7 @@ export function BudgetPage() {
                 const v = p - a;
                 return (
                   <tr key={d}>
-                    <td className="py-3 pr-3 font-semibold text-white">Day {d} ({ordinalDay(20 + d)})</td>
+                    <td className="py-3 pr-3 font-semibold text-white">দিন {d} ({bnDayOrdinal(20 + d)})</td>
                     <td className="py-3 px-3 text-right tabular-nums-bdt text-slate-200">{formatBDT(p)}</td>
                     <td className="py-3 px-3 text-right tabular-nums-bdt text-cyan-300">{formatBDT(Math.round(p / 4))}</td>
                     <td className="py-3 px-3 text-right tabular-nums-bdt text-emerald-300">{formatBDT(a)}</td>

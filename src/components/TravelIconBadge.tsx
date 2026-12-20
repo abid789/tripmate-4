@@ -16,12 +16,12 @@ export function getTravelVisualKind(expense: Expense): TravelVisualKind {
 }
 
 const STYLE_MAP: Record<TravelVisualKind, { bg: string; iconColor: string; label: string }> = {
-  bus: { bg: 'from-cyan-500/25 to-blue-600/25 border-cyan-400/35', iconColor: 'text-cyan-300', label: 'Bus' },
-  resort: { bg: 'from-violet-500/25 to-indigo-600/25 border-violet-400/35', iconColor: 'text-violet-300', label: 'Stay' },
-  food: { bg: 'from-amber-500/25 to-orange-600/25 border-amber-400/35', iconColor: 'text-amber-300', label: 'Food' },
-  auto: { bg: 'from-emerald-500/25 to-teal-600/25 border-emerald-400/35', iconColor: 'text-emerald-300', label: 'Auto' },
-  beach: { bg: 'from-sky-500/25 to-cyan-600/25 border-sky-400/35', iconColor: 'text-sky-300', label: 'Sightseeing' },
-  other: { bg: 'from-slate-500/25 to-slate-600/25 border-slate-400/30', iconColor: 'text-slate-300', label: 'Expense' }
+  bus: { bg: 'from-cyan-500/25 to-blue-600/25 border-cyan-400/35', iconColor: 'text-cyan-300', label: 'বাস' },
+  resort: { bg: 'from-violet-500/25 to-indigo-600/25 border-violet-400/35', iconColor: 'text-violet-300', label: 'রিসোর্ট' },
+  food: { bg: 'from-amber-500/25 to-orange-600/25 border-amber-400/35', iconColor: 'text-amber-300', label: 'খাবার' },
+  auto: { bg: 'from-emerald-500/25 to-teal-600/25 border-emerald-400/35', iconColor: 'text-emerald-300', label: 'অটো' },
+  beach: { bg: 'from-sky-500/25 to-cyan-600/25 border-sky-400/35', iconColor: 'text-sky-300', label: 'ঘোরাঘুরি' },
+  other: { bg: 'from-slate-500/25 to-slate-600/25 border-slate-400/30', iconColor: 'text-slate-300', label: 'খরচ' }
 };
 
 export function TravelIconBadge({

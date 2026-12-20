@@ -27,6 +27,7 @@ import { useTrip } from '../store/TripContext';
 import type { PageId } from '../types/tripmate';
 import { Avatar } from './ui/Avatar';
 import { formatClockTime } from '../lib/format';
+import { bnMemberName } from '../lib/i18nBn';
 
 interface NavItem {
   id: PageId;
@@ -37,20 +38,20 @@ interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'home', label: 'Expense Journey', shortLabel: 'Journey', icon: Compass, group: 'primary' },
-  { id: 'progress', label: 'Group Progress', shortLabel: 'Progress', icon: Users, group: 'primary' },
-  { id: 'settlement', label: 'Settlement', shortLabel: 'Settle', icon: ArrowLeftRight, group: 'primary' },
-  { id: 'map', label: 'Interactive Map', shortLabel: 'Map', icon: MapPin, group: 'primary' },
-  { id: 'itinerary', label: 'Itinerary', shortLabel: 'Itinerary', icon: CalendarDays, group: 'plan' },
-  { id: 'expenses', label: 'Full Expense Ledger', shortLabel: 'Ledger', icon: Receipt, group: 'finance' },
-  { id: 'members', label: 'Member Profiles', shortLabel: 'Members', icon: Home, group: 'finance' },
-  { id: 'budget', label: 'Budget', shortLabel: 'Budget', icon: PieChart, group: 'finance' },
-  { id: 'activity', label: 'Activity Feed', shortLabel: 'Activity', icon: Activity, group: 'plan' },
-  { id: 'notes', label: 'Shared Notes', shortLabel: 'Notes', icon: StickyNote, group: 'plan' },
-  { id: 'checklist', label: 'Packing Checklist', shortLabel: 'Checklist', icon: CheckSquare, group: 'plan' },
-  { id: 'gallery', label: 'Gallery', shortLabel: 'Gallery', icon: Image, group: 'plan' },
-  { id: 'join', label: 'Join / Room Auth', shortLabel: 'Room', icon: LogIn, group: 'room' },
-  { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, group: 'room' }
+  { id: 'home', label: 'খরচের যাত্রা', shortLabel: 'যাত্রা', icon: Compass, group: 'primary' },
+  { id: 'progress', label: 'দলের অগ্রগতি', shortLabel: 'অগ্রগতি', icon: Users, group: 'primary' },
+  { id: 'settlement', label: 'হিসাব নিষ্পত্তি', shortLabel: 'হিসাব', icon: ArrowLeftRight, group: 'primary' },
+  { id: 'map', label: 'রুট ম্যাপ', shortLabel: 'ম্যাপ', icon: MapPin, group: 'primary' },
+  { id: 'itinerary', label: 'ভ্রমণসূচি', shortLabel: 'সূচি', icon: CalendarDays, group: 'plan' },
+  { id: 'expenses', label: 'সব খরচের খাতা', shortLabel: 'খাতা', icon: Receipt, group: 'finance' },
+  { id: 'members', label: 'সদস্যদের প্রোফাইল', shortLabel: 'সদস্য', icon: Home, group: 'finance' },
+  { id: 'budget', label: 'বাজেট', shortLabel: 'বাজেট', icon: PieChart, group: 'finance' },
+  { id: 'activity', label: 'কার্যক্রম', shortLabel: 'কার্যক্রম', icon: Activity, group: 'plan' },
+  { id: 'notes', label: 'শেয়ার্ড নোট', shortLabel: 'নোট', icon: StickyNote, group: 'plan' },
+  { id: 'checklist', label: 'প্যাকিং তালিকা', shortLabel: 'তালিকা', icon: CheckSquare, group: 'plan' },
+  { id: 'gallery', label: 'ছবি গ্যালারি', shortLabel: 'গ্যালারি', icon: Image, group: 'plan' },
+  { id: 'join', label: 'রুম ও সিঙ্ক', shortLabel: 'রুম', icon: LogIn, group: 'room' },
+  { id: 'settings', label: 'সেটিংস', shortLabel: 'সেটিংস', icon: Settings, group: 'room' }
 ];
 
 const MOBILE_PRIMARY: PageId[] = ['home', 'progress', 'settlement', 'map'];
@@ -83,24 +84,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const pageTitle =
     activePage === 'expense-detail'
-      ? 'Expense Entry'
-      : NAV_ITEMS.find((i) => i.id === activePage)?.label ?? 'TRIPMATE 4';
+      ? 'খরচের বিস্তারিত'
+      : NAV_ITEMS.find((i) => i.id === activePage)?.label ?? 'ট্রিপমেট ৪';
+
+  const activeName = bnMemberName(activeMember.id, activeMember.name);
 
   return (
     <div className="min-h-screen app-ambient-bg text-slate-100 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 xl:w-72 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 glass-nav border-r z-40">
         <div className="px-5 pt-6 pb-4">
-          <button onClick={() => navigate('home')} className="flex items-center gap-3 text-left group">
+          <button onClick={() => navigate('home')} className="flex items-center gap-3 text-left group cursor-pointer">
             <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-violet-600 shadow-lg shadow-cyan-500/20">
               <Compass className="h-5 w-5 text-white" />
             </div>
             <div>
               <div className="font-display text-lg font-extrabold tracking-tight text-white">
-                TRIPMATE <span className="text-cyan-400">4</span>
+                ট্রিপমেট <span className="text-cyan-400">৪</span>
               </div>
               <p className="text-[11px] text-slate-400 leading-none mt-0.5 truncate max-w-[165px]">
-                {state.trip.name}
+                মেরিনজা × কক্সবাজার ২০২৬
               </p>
             </div>
           </button>
@@ -110,17 +113,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="mt-5 w-full gradient-accent-btn flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-white transition active:scale-[0.98] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            Add Expense
+            নতুন খরচ যোগ করুন
           </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
           {(['primary', 'finance', 'plan', 'room'] as const).map((grp) => {
             const label =
-              grp === 'primary' ? 'Trip Core' : grp === 'finance' ? 'Finance & Splits' : grp === 'plan' ? 'Trip Workspace' : 'Room & System';
+              grp === 'primary' ? 'মূল মেনু' : grp === 'finance' ? 'হিসাব ও বাজেট' : grp === 'plan' ? 'ট্যুর ওয়ার্কস্পেস' : 'রুম ও সেটিংস';
             return (
               <div key={grp}>
-                <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <p className="px-3 mb-1.5 text-[10px] font-semibold tracking-wider text-slate-500">
                   {label}
                 </p>
                 <div className="space-y-0.5">
@@ -178,13 +181,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <CloudOff className="h-3.5 w-3.5 text-cyan-400" />
                 )}
                 <span className={!isOnline ? 'text-amber-300' : syncMode === 'cloud' ? 'text-emerald-300' : 'text-cyan-300'}>
-                  {!isOnline ? 'Offline Queue' : syncMode === 'cloud' ? 'Cloud Live' : 'Local Multi-Tab'}
+                  {!isOnline ? 'অফলাইন কিউ' : syncMode === 'cloud' ? 'লাইভ ক্লাউড সিঙ্ক' : 'লোকাল মোড'}
                 </span>
               </div>
               {pendingQueue.length > 0 && (
                 <button
                   onClick={retrySyncQueue}
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300"
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300 cursor-pointer"
                 >
                   <RefreshCw className={`h-2.5 w-2.5 ${isSyncing ? 'animate-spin' : ''}`} />
                   {pendingQueue.length}
@@ -192,7 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
             <p className="mt-1 text-[10px] text-slate-500">
-              Synced: {formatClockTime(lastSyncedAt)}
+              সর্বশেষ সিঙ্ক: {formatClockTime(lastSyncedAt)}
             </p>
           </div>
 
@@ -203,8 +206,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Avatar member={activeMember} size="sm" showOnline />
               <div className="min-w-0 flex-1 text-left">
-                <p className="text-sm font-semibold text-white truncate">{activeMember.name}</p>
-                <p className="text-[11px] text-slate-400 truncate">Active profile · Switch</p>
+                <p className="text-sm font-semibold text-white truncate">{activeName}</p>
+                <p className="text-[11px] text-slate-400 truncate">সক্রিয় প্রোফাইল · পরিবর্তন</p>
               </div>
             </button>
             <AnimatePresence>
@@ -215,8 +218,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   exit={{ opacity: 0, y: 8 }}
                   className="absolute bottom-full left-0 right-0 mb-2 glass-card rounded-2xl p-2 shadow-2xl border-slate-700/70"
                 >
-                  <p className="px-2 py-1 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Switch Traveler
+                  <p className="px-2 py-1 text-[10px] text-slate-500 font-semibold">
+                    সদস্য পরিবর্তন করুন
                   </p>
                   {state.members.map((m) => (
                     <button
@@ -230,7 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       }`}
                     >
                       <Avatar member={m} size="xs" />
-                      <span>{m.name}</span>
+                      <span>{bnMemberName(m.id, m.name)}</span>
                       {m.id === activeMemberId && (
                         <span className="ml-auto h-2 w-2 rounded-full bg-cyan-400" />
                       )}
@@ -251,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 onClick={() => navigate('home')}
-                className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 shadow-md"
+                className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 shadow-md cursor-pointer"
               >
                 <Compass className="h-4.5 w-4.5 text-white" />
               </button>
@@ -260,7 +263,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {pageTitle}
                 </h1>
                 <p className="text-[11px] text-slate-400 truncate hidden sm:block">
-                  21st–25th · {state.trip.name} · 4 Travelers
+                  ২১শে–২৫শে · মেরিনজা × কক্সবাজার ২০২৬ · ৪ জন বন্ধু
                 </p>
               </div>
             </div>
@@ -270,15 +273,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 onClick={() => navigate('settings')}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
-                  !isOnline
-                    ? 'border-amber-400/35 bg-amber-500/15 text-amber-300'
-                    : pendingQueue.length > 0
+                  !isOnline || pendingQueue.length > 0
                     ? 'border-amber-400/35 bg-amber-500/15 text-amber-300'
                     : syncMode === 'cloud'
                     ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
                     : 'border-cyan-400/25 bg-cyan-500/10 text-cyan-300'
                 }`}
-                title="View sync status & settings"
+                title="সিঙ্ক অবস্থা ও সেটিংস"
               >
                 <span
                   className={`h-2 w-2 rounded-full ${
@@ -289,30 +290,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       : 'bg-cyan-400'
                   }`}
                 />
-                <span className="inline">
+                <span>
                   {!isOnline
-                    ? `Offline (${pendingQueue.length})`
+                    ? `অফলাইন (${pendingQueue.length})`
                     : pendingQueue.length > 0
-                    ? `Syncing ${pendingQueue.length}`
+                    ? `সিঙ্ক হচ্ছে ${pendingQueue.length}`
                     : syncMode === 'cloud'
-                    ? 'Live'
-                    : 'Local'}
+                    ? 'লাইভ'
+                    : 'লোকাল'}
                 </span>
               </button>
 
-              {/* Persistent active member badge (always visible so no accidental wrong-profile submit!) */}
+              {/* Persistent active member badge */}
               <button
                 onClick={() => setMoreOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] pl-1 pr-2.5 py-1 transition cursor-pointer lg:hidden"
-                aria-label="Switch traveler or open menu"
+                aria-label="প্রোফাইল পরিবর্তন বা মেনু খুলুন"
               >
                 <Avatar member={activeMember} size="xs" showOnline />
-                <span className="text-xs font-bold text-white">{activeMember.name}</span>
+                <span className="text-xs font-bold text-white">{activeName}</span>
               </button>
 
               <div className="hidden lg:inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-500/10 pl-1.5 pr-3 py-1">
                 <Avatar member={activeMember} size="xs" showOnline />
-                <span className="text-xs font-bold text-cyan-100">{activeMember.name}</span>
+                <span className="text-xs font-bold text-cyan-100">{activeName}</span>
               </div>
             </div>
           </div>
@@ -325,15 +326,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="flex items-start gap-2 min-w-0 flex-1">
                 <CloudOff className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
                 <p className="text-amber-100 leading-snug">
-                  <strong className="text-amber-200">অন্য ফোনে অটো-সিঙ্ক চালু নেই (Local Mode):</strong>{' '}
-                  Cloud ডাটাবেস (Supabase / Firebase) কানেক্ট না হওয়া পর্যন্ত খরচ শুধু এই ফোনেই সেভ হবে।
+                  <strong className="text-amber-200">লোকাল মোড চলছে:</strong>{' '}
+                  ইন্টারনেট বা ক্লাউড কানেকশন পাওয়া গেলে সাথে সাথে লাইভ সিঙ্ক চালু হবে।
                 </p>
               </div>
               <button
                 onClick={() => navigate('settings')}
                 className="shrink-0 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/35 px-2.5 py-1.5 font-semibold text-amber-100 cursor-pointer transition"
               >
-                চালু করার নিয়ম →
+                সেটিংস দেখুন →
               </button>
             </div>
           )}
@@ -351,12 +352,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Floating Action Button (only on Full Ledger / Map / Itinerary where quick add is handy) */}
+      {/* Mobile Floating Action Button */}
       {(activePage === 'expenses' || activePage === 'itinerary') && (
         <button
           onClick={() => openAddExpenseModal()}
           className="lg:hidden fixed right-4 bottom-22 z-40 gradient-accent-btn h-13 w-13 rounded-full flex items-center justify-center text-white shadow-2xl shadow-cyan-500/35 active:scale-95 transition cursor-pointer"
-          aria-label="Add expense"
+          aria-label="নতুন খরচ যোগ করুন"
         >
           <Plus className="h-6 w-6" />
         </button>
@@ -393,8 +394,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               !MOBILE_PRIMARY.includes(activePage) ? 'text-violet-300' : 'text-slate-400'
             }`}
           >
-            <Grid className="h-5 w-5" />
-            <span>More</span>
+            <Grid className="h-5 w-5 -mt-0.5" />
+            <span className="text-[10px] leading-none mt-1">আরো</span>
           </button>
         </div>
       </nav>
@@ -420,12 +421,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-white/20" />
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="font-display text-lg font-bold text-white">All Pages & Profiles</h2>
-                  <p className="text-xs text-slate-400">Synced {formatClockTime(lastSyncedAt)}</p>
+                  <h2 className="font-display text-lg font-bold text-white">সব পেজ ও প্রোফাইল</h2>
+                  <p className="text-xs text-slate-400">সর্বশেষ সিঙ্ক: {formatClockTime(lastSyncedAt)}</p>
                 </div>
                 <button
                   onClick={() => setMoreOpen(false)}
-                  aria-label="Close menu"
+                  aria-label="মেনু বন্ধ করুন"
                   className="rounded-xl p-2 bg-white/5 text-slate-300 hover:bg-white/10 cursor-pointer"
                 >
                   <X className="h-5 w-5" />
@@ -434,8 +435,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
               {/* Switch active traveler */}
               <div className="mb-4">
-                <p className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-2">
-                  Active Member Profile
+                <p className="text-[11px] text-slate-500 font-semibold mb-2">
+                  সক্রিয় সদস্য নির্বাচন করুন
                 </p>
                 <div className="grid grid-cols-4 gap-2">
                   {state.members.map((m) => (
@@ -452,7 +453,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       }`}
                     >
                       <Avatar member={m} size="sm" showOnline />
-                      <span className="text-xs font-medium text-white">{m.name}</span>
+                      <span className="text-xs font-medium text-white">{bnMemberName(m.id, m.name)}</span>
                     </button>
                   ))}
                 </div>

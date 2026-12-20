@@ -3,12 +3,21 @@ import { Pin, Plus, StickyNote, Trash2, X } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import type { SharedNote } from '../types/tripmate';
 import { createId, formatRelativeTime } from '../lib/format';
+import { bnMemberName } from '../lib/i18nBn';
 import { Badge } from '../components/ui/Badge';
 
 const CATEGORIES: SharedNote['category'][] = ['General', 'Tickets', 'Stay', 'Food', 'Contacts', 'Safety'];
+const CAT_BN: Record<SharedNote['category'], string> = {
+  General: 'সাধারণ',
+  Tickets: 'টিকিট',
+  Stay: 'থাকা',
+  Food: 'খাবার',
+  Contacts: 'যোগাযোগ',
+  Safety: 'নিরাপত্তা'
+};
 
 export function NotesPage() {
-  const { state, activeMemberId, upsertNote, deleteNote, getMemberName } = useTrip();
+  const { state, activeMemberId, upsertNote, deleteNote } = useTrip();
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -44,16 +53,16 @@ export function NotesPage() {
         <div>
           <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
             <StickyNote className="h-5 w-5 text-cyan-300" />
-            Shared Trip Notes
+            শেয়ার্ড ট্যুর নোট
           </h2>
-          <p className="text-xs text-slate-400">Bus counters, hotel check-in reminders, contacts &amp; tips</p>
+          <p className="text-xs text-slate-400">বাস কাউন্টার, হোটেল তথ্য, ফোন নম্বর ও দরকারি নোট</p>
         </div>
         <button
           onClick={() => setCreating((v) => !v)}
           className="gradient-accent-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
         >
           {creating ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-          {creating ? 'Close' : 'New Note'}
+          {creating ? 'বন্ধ' : 'নতুন নোট'}
         </button>
       </div>
 
@@ -64,7 +73,7 @@ export function NotesPage() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Note title..."
+              placeholder="নোটের শিরোনাম..."
               className="sm:col-span-2 rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
             />
             <select
@@ -73,7 +82,7 @@ export function NotesPage() {
               className="rounded-xl bg-[#0D1526] border border-white/12 px-3 py-2.5 text-sm text-white"
             >
               {CATEGORIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>{CAT_BN[c]}</option>
               ))}
             </select>
           </div>
@@ -82,7 +91,7 @@ export function NotesPage() {
             rows={4}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Write useful info for all 4 travelers..."
+            placeholder="৪ বন্ধুর জন্য দরকারি তথ্য লিখুন..."
             className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white"
           />
           <div className="flex items-center justify-between">
@@ -93,10 +102,10 @@ export function NotesPage() {
                 onChange={(e) => setPinned(e.target.checked)}
                 className="accent-cyan-400 rounded"
               />
-              Pin to top
+              উপরে পিন করে রাখুন
             </label>
             <button type="submit" className="gradient-accent-btn rounded-xl px-5 py-2 text-xs font-bold text-white cursor-pointer">
-              Save Note
+              সেভ করুন
             </button>
           </div>
         </form>
@@ -112,21 +121,21 @@ export function NotesPage() {
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <Badge tone={note.pinned ? 'cyan' : 'slate'}>{note.category}</Badge>
+                <Badge tone={note.pinned ? 'cyan' : 'slate'}>{CAT_BN[note.category] ?? note.category}</Badge>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => upsertNote({ ...note, pinned: !note.pinned })}
                     className={`p-1.5 rounded-lg hover:bg-white/10 cursor-pointer ${
                       note.pinned ? 'text-cyan-300' : 'text-slate-500'
                     }`}
-                    title="Toggle pin"
+                    title="পিন করুন"
                   >
                     <Pin className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => deleteNote(note.id)}
                     className="p-1.5 rounded-lg hover:bg-rose-500/20 text-slate-500 hover:text-rose-300 cursor-pointer"
-                    title="Delete note"
+                    title="মুছুন"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -136,7 +145,7 @@ export function NotesPage() {
               <p className="text-xs text-slate-300 whitespace-pre-line leading-relaxed">{note.content}</p>
             </div>
             <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-slate-500">
-              <span>By {getMemberName(note.createdBy)}</span>
+              <span>লিখেছেন: {bnMemberName(note.createdBy)}</span>
               <span>{formatRelativeTime(note.updatedAt)}</span>
             </div>
           </div>

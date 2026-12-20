@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Image, Trash2, Upload, X } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import type { GalleryPhoto } from '../types/tripmate';
-import { createId, ordinalDay, resolveAssetUrl } from '../lib/format';
+import { createId, resolveAssetUrl } from '../lib/format';
+import { bnDayOrdinal, bnMemberName } from '../lib/i18nBn';
 import { Badge } from '../components/ui/Badge';
 
 function compressImageToDataUrl(file: File, maxWidth = 960, quality = 0.72): Promise<string> {
@@ -33,7 +34,7 @@ function compressImageToDataUrl(file: File, maxWidth = 960, quality = 0.72): Pro
 }
 
 export function GalleryPage() {
-  const { state, activeMemberId, upsertGalleryPhoto, deleteGalleryPhoto, getMemberName, pushToast } = useTrip();
+  const { state, activeMemberId, upsertGalleryPhoto, deleteGalleryPhoto, pushToast } = useTrip();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [selected, setSelected] = useState<GalleryPhoto | null>(null);
   const [dayFilter, setDayFilter] = useState<number | 'all'>('all');
@@ -50,17 +51,17 @@ export function GalleryPage() {
       await upsertGalleryPhoto({
         id: createId('gal'),
         tripId: state.trip.id,
-        title: file.name.replace(/\.[^.]+$/, '') || 'Trip Memory',
-        caption: captionDraft.trim() || 'Uploaded by traveler.',
+        title: file.name.replace(/\.[^.]+$/, '') || 'ট্যুরের ছবি',
+        caption: captionDraft.trim() || 'ভ্রমণের স্মৃতি',
         dayNumber: dayDraft,
-        location: `Day ${dayDraft} location`,
+        location: `দিন ${dayDraft}`,
         url: dataUrl,
         uploadedBy: activeMemberId,
         createdAt: new Date().toISOString()
       });
       setCaptionDraft('');
     } catch {
-      pushToast({ title: 'Image upload failed', description: 'Please choose a smaller JPG or PNG image.', tone: 'error' });
+      pushToast({ title: 'ছবি আপলোড হয়নি', description: 'একটি ছোট JPG বা PNG ছবি দিন।', tone: 'error' });
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -72,10 +73,10 @@ export function GalleryPage() {
         <div>
           <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
             <Image className="h-5 w-5 text-cyan-300" />
-            Trip Photo Gallery ({state.gallery.length})
+            ট্যুর ছবি গ্যালারি ({state.gallery.length})
           </h2>
           <p className="text-xs text-slate-400">
-            Pre-loaded with Merinja Valley, Beach Valley Resort, Hotel Regal Park &amp; Patuartek Beach photos.
+            নতুন ছবি যোগ করলে সবার ফোনে লাইভ আপডেট হবে।
           </p>
         </div>
 
@@ -83,7 +84,7 @@ export function GalleryPage() {
           <input
             value={captionDraft}
             onChange={(e) => setCaptionDraft(e.target.value)}
-            placeholder="Optional caption..."
+            placeholder="ছবির ক্যাপশন..."
             className="rounded-xl bg-white/[0.05] border border-white/12 px-3 py-2 text-xs text-white w-44"
           />
           <select
@@ -92,27 +93,20 @@ export function GalleryPage() {
             className="rounded-xl bg-[#0D1526] border border-white/12 px-2.5 py-2 text-xs text-white"
           >
             {[1, 2, 3, 4, 5].map((d) => (
-              <option key={d} value={d}>Day {d}</option>
+              <option key={d} value={d}>দিন {d}</option>
             ))}
           </select>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleUpload}
-          />
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
           <button
             onClick={() => fileRef.current?.click()}
             className="gradient-accent-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" />
-            Add Photo
+            ছবি যোগ করুন
           </button>
         </div>
       </div>
 
-      {/* Day filter pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
         <button
           onClick={() => setDayFilter('all')}
@@ -120,22 +114,21 @@ export function GalleryPage() {
             dayFilter === 'all' ? 'bg-cyan-500/25 border border-cyan-400/40 text-white' : 'bg-white/[0.04] text-slate-400'
           }`}
         >
-          All Days
+          সব দিন
         </button>
         {[1, 2, 3, 4, 5].map((d) => (
           <button
             key={d}
             onClick={() => setDayFilter(d)}
-            className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0 ${
               dayFilter === d ? 'bg-cyan-500/25 border border-cyan-400/40 text-white' : 'bg-white/[0.04] text-slate-400'
             }`}
           >
-            Day {d} ({ordinalDay(20 + d)})
+            দিন {d} ({bnDayOrdinal(20 + d)})
           </button>
         ))}
       </div>
 
-      {/* Photo Grid */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {photos.map((photo) => (
           <div
@@ -151,21 +144,20 @@ export function GalleryPage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#070C17]/85 via-transparent to-transparent" />
               <Badge tone="cyan" className="absolute top-3 left-3">
-                Day {photo.dayNumber}
+                দিন {photo.dayNumber}
               </Badge>
             </div>
             <div className="p-4 space-y-1">
               <h3 className="font-display text-sm font-bold text-white">{photo.title}</h3>
               <p className="text-xs text-slate-400 line-clamp-2">{photo.caption}</p>
               <p className="text-[11px] text-slate-500 pt-1">
-                {photo.location} · By {getMemberName(photo.uploadedBy)}
+                {photo.location} · আপলোড: {bnMemberName(photo.uploadedBy)}
               </p>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Lightbox */}
       <AnimatePresence>
         {selected && (
           <div

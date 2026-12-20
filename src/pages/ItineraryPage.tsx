@@ -26,32 +26,32 @@ import { formatBDT, formatShortTourDate, ordinalDay, resolveAssetUrl } from '../
 
 const DAY_META: Record<number, { title: string; route: string; image: string; accent: string }> = {
   1: {
-    title: 'Dhaka to Merinja Valley',
-    route: 'Hanif Night Bus Departure',
+    title: 'ঢাকা থেকে মেরিনজা ভ্যালি',
+    route: 'হানিফ নাইট বাসে যাত্রা',
     image: '/images/merinja-valley.jpg',
     accent: 'from-cyan-500/20 to-blue-600/20'
   },
   2: {
-    title: 'Merinja Valley',
-    route: 'Cloud Valley Arrival & Resort Stay',
+    title: 'মেরিনজা ভ্যালি',
+    route: 'মেঘের রাজ্যে আগমন ও রিসোর্টে রাত্রিযাপন',
     image: '/images/merinja-valley.jpg',
     accent: 'from-emerald-500/20 to-teal-600/20'
   },
   3: {
-    title: 'Merinja → Beach Valley Resort',
-    route: 'All-Inclusive Stay & Food Package',
+    title: 'মেরিনজা → বিচ ভ্যালি রিসোর্ট',
+    route: 'থাকা ও খাবারসহ সম্পূর্ণ প্যাকেজ',
     image: '/images/beach-valley-resort.jpg',
     accent: 'from-cyan-500/20 to-sky-600/20'
   },
   4: {
-    title: "Beach Valley → Cox's Bazar City",
-    route: 'Hotel Regal Park & City Exploration',
+    title: 'বিচ ভ্যালি → কক্সবাজার শহর',
+    route: 'হোটেল রিগ্যাল পার্ক ও শহর ভ্রমণ',
     image: '/images/hotel-regal-palace.jpg',
     accent: 'from-violet-500/20 to-purple-600/20'
   },
   5: {
-    title: 'Marine Drive, Inani, Patuartek & Return',
-    route: 'Buffet Breakfast · 12 PM Checkout · Sleeper Bus',
+    title: 'মেরিন ড্রাইভ, ইনানী, পাটুয়ারটেক ও ফেরা',
+    route: 'বুফে নাস্তা · ১২টা চেকআউট · স্লিপার বাস',
     image: '/images/patuartek-beach.jpg',
     accent: 'from-amber-500/20 to-orange-600/20'
   }
@@ -124,7 +124,7 @@ export function ItineraryPage() {
               : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
           }`}
         >
-          All 5 Days (21–25)
+          সব ৫ দিন (২১শে–২৫শে)
         </button>
         {[1, 2, 3, 4, 5].map((day) => {
           const dayOfMonth = 20 + day;
@@ -139,7 +139,7 @@ export function ItineraryPage() {
                   : 'bg-white/[0.04] border border-transparent text-slate-300 hover:bg-white/[0.08]'
               }`}
             >
-              <span className="text-xs font-bold">Day {day}</span>
+              <span className="text-xs font-bold">দিন {day}</span>
               <span className="ml-1.5 text-[11px] text-cyan-300">{ordinalDay(dayOfMonth)}</span>
             </button>
           );

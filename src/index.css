@@ -2,9 +2,9 @@
 @import "leaflet/dist/leaflet.css";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Hind Siliguri", "Noto Sans Bengali", "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-sans: "Hind Siliguri", "Noto Sans Bengali", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Hind Siliguri", ui-monospace, monospace;
   --color-navy-950: #050912;
   --color-navy-900: #070C17;
   --color-navy-800: #0D1526;

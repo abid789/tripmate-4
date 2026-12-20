@@ -11,6 +11,7 @@ import {
 import { useTrip } from '../store/TripContext';
 import { bdtToPoisha, computeExpenseJourneyDetail, computeFinancialSummary } from '../lib/finance';
 import { createId, formatBDT, formatRelativeTime } from '../lib/format';
+import { bnExpenseTitle, bnMemberName } from '../lib/i18nBn';
 import type { Expense, SettlementRecord, SuggestedTransfer } from '../types/tripmate';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
@@ -23,12 +24,10 @@ export function SettlementPage() {
     activeMemberId,
     upsertSettlement,
     openExpenseDetail,
-    getMember,
-    getMemberName
+    getMember
   } = useTrip();
   const [showVerifier, setShowVerifier] = useState(false);
 
-  // Per-expense verified settlements (Level A vs Level B separation)
   const verifiedExpenseSettlements = useMemo(
     () =>
       journeyExpenses
@@ -37,13 +36,12 @@ export function SettlementPage() {
     [journeyExpenses]
   );
 
-  // Built-in required ৳2,000 verification fixture (purely read-only simulation, never mutates real data)
   const verifierResult = useMemo(() => {
     const sample: Expense = {
       id: 'verify-2000',
       tripId: 'sim',
       operationId: 'sim',
-      title: 'Verification Test Expense',
+      title: 'হিসাব যাচাই পরীক্ষা',
       inputAmountPoisha: bdtToPoisha(2000),
       amountBasis: 'group_total',
       groupTotalPoisha: bdtToPoisha(2000),
@@ -109,14 +107,14 @@ export function SettlementPage() {
       <div className="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 border border-cyan-400/20">
         <div className="space-y-1 max-w-2xl">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-display text-lg font-bold text-white">Minimum-Transfer Settlement Engine</h2>
+            <h2 className="font-display text-lg font-bold text-white">স্বয়ংক্রিয় হিসাব নিষ্পত্তি</h2>
             <Badge tone="emerald">
               <ShieldCheck className="h-3 w-3" />
-              Checksum: {formatBDT(summary.balanceChecksumPoisha)}
+              ব্যালেন্স চেক: {formatBDT(summary.balanceChecksumPoisha)}
             </Badge>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Calculated in exact integer poisha from <span className="font-semibold text-white">confirmed shared expenses only</span>. Settlement transfers are <span className="font-semibold text-cyan-300">never added</span> to the shared expense total. Deterministic remainder rule: extra poisha assigned in order Abid → Fardin → Neha → Mimma.
+            শুধুমাত্র <span className="font-semibold text-white">নিশ্চিতকৃত শেয়ার্ড খরচ</span> থেকে নিখুঁত পয়সা হিসাবে তৈরি। লেনদেনের টাকা কখনো নতুন খরচ হিসেবে যোগ হয় না।
           </p>
         </div>
 
@@ -125,36 +123,36 @@ export function SettlementPage() {
           className="inline-flex items-center gap-2 rounded-xl border border-violet-400/35 bg-violet-500/15 hover:bg-violet-500/25 px-4 py-2.5 text-xs font-semibold text-violet-200 cursor-pointer"
         >
           <Calculator className="h-4 w-4" />
-          {showVerifier ? 'Hide Math Verifier' : '৳2,000 Math Test'}
+          {showVerifier ? 'হিসাব পরীক্ষা লুকান' : '৳২,০০০ হিসাব পরীক্ষা'}
         </button>
       </div>
 
-      {/* Optional Interactive Math Verifier Drawer */}
+      {/* Optional Interactive Math Verifier */}
       {showVerifier && (
         <div className="glass-card rounded-3xl p-5 border border-violet-400/30 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-display text-base font-bold text-white">Required Calculation Verification (Read-Only)</h3>
+              <h3 className="font-display text-base font-bold text-white">৳২,০০০ হিসাব যাচাই (উদাহরণ)</h3>
               <p className="text-xs text-slate-400">
-                Test expense: ৳2,000 (Abid ৳1,150 · Fardin ৳500 · Neha ৳350 · Mimma ৳0 → Equal share ৳500 each)
+                আবিদ ৳১,১৫০ · ফারদিন ৳৫০০ · নেহা ৳৩৫০ · মিম্মা ৳০ → সমান ভাগ ৳৫০০ করে
               </p>
             </div>
-            <Badge tone="emerald">PASS ✓</Badge>
+            <Badge tone="emerald">সঠিক ✓</Badge>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="text-slate-400 border-b border-white/10">
-                  <th className="py-2 pr-4">Member</th>
-                  <th className="py-2 px-4 text-right">Paid</th>
-                  <th className="py-2 px-4 text-right">Share</th>
-                  <th className="py-2 pl-4 text-right">Balance</th>
+                  <th className="py-2 pr-4">সদস্য</th>
+                  <th className="py-2 px-4 text-right">দিয়েছেন</th>
+                  <th className="py-2 px-4 text-right">ভাগ</th>
+                  <th className="py-2 pl-4 text-right">ব্যালেন্স</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
                 {verifierResult.memberBalances.map((b) => (
                   <tr key={b.memberId}>
-                    <td className="py-2 pr-4 font-semibold text-white">{getMemberName(b.memberId)}</td>
+                    <td className="py-2 pr-4 font-semibold text-white">{bnMemberName(b.memberId)}</td>
                     <td className="py-2 px-4 text-right tabular-nums-bdt text-slate-200">{formatBDT(b.totalPaidPoisha)}</td>
                     <td className="py-2 px-4 text-right tabular-nums-bdt text-slate-300">{formatBDT(b.equalSharePoisha)}</td>
                     <td
@@ -172,7 +170,7 @@ export function SettlementPage() {
           <div className="flex flex-wrap gap-2 text-xs">
             {verifierResult.rawSuggestedTransfers.map((t) => (
               <span key={t.id} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/12 border border-emerald-400/25 px-3 py-1.5 text-emerald-200 font-semibold">
-                {getMemberName(t.payerId)} → {getMemberName(t.receiverId)}: <span className="tabular-nums-bdt">{formatBDT(t.amountPoisha)}</span>
+                {bnMemberName(t.payerId)} → {bnMemberName(t.receiverId)}: <span className="tabular-nums-bdt">{formatBDT(t.amountPoisha)}</span>
               </span>
             ))}
           </div>
@@ -182,23 +180,23 @@ export function SettlementPage() {
       {/* Balance Ledger Table */}
       <div className="glass-card rounded-3xl p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-base font-bold text-white">Live Member Ledger</h3>
+          <h3 className="font-display text-base font-bold text-white">সম্পূর্ণ ট্যুর ব্যালেন্স তালিকা</h3>
           {summary.totalRoundingRemainderPoisha > 0 && (
             <Badge tone="amber">
               <Info className="h-3 w-3" />
-              {summary.totalRoundingRemainderPoisha}p rounding tracked
+              {summary.totalRoundingRemainderPoisha} পয়সা সমন্বয়কৃত
             </Badge>
           )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs sm:text-sm text-left">
             <thead>
-              <tr className="text-slate-400 border-b border-white/10 text-[11px] uppercase tracking-wider">
-                <th className="py-2.5 pr-3">Member</th>
-                <th className="py-2.5 px-3 text-right">Paid</th>
-                <th className="py-2.5 px-3 text-right">Share</th>
-                <th className="py-2.5 px-3 text-right hidden sm:table-cell">Settled</th>
-                <th className="py-2.5 pl-3 text-right">Net Remaining</th>
+              <tr className="text-slate-400 border-b border-white/10 text-[11px]">
+                <th className="py-2.5 pr-3">সদস্য</th>
+                <th className="py-2.5 px-3 text-right">মোট দিয়েছেন</th>
+                <th className="py-2.5 px-3 text-right">সমান ভাগ</th>
+                <th className="py-2.5 px-3 text-right hidden sm:table-cell">পরিশোধিত</th>
+                <th className="py-2.5 pl-3 text-right">চূড়ান্ত ব্যালেন্স</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
@@ -211,10 +209,10 @@ export function SettlementPage() {
                       <div className="flex items-center gap-2.5">
                         <Avatar member={m} size="sm" />
                         <div>
-                          <p className="font-bold text-white">{m.name}</p>
+                          <p className="font-bold text-white">{bnMemberName(m.id, m.name)}</p>
                           {mb.roundingAdjustmentPoisha !== 0 && (
                             <p className="text-[10px] text-amber-300">
-                              +{mb.roundingAdjustmentPoisha}p rounding adj.
+                              +{mb.roundingAdjustmentPoisha} পয়সা রাউন্ডিং
                             </p>
                           )}
                         </div>
@@ -248,19 +246,19 @@ export function SettlementPage() {
       <div className="glass-card rounded-3xl p-5 space-y-4">
         <div>
           <h3 className="font-display text-base font-bold text-white">
-            Suggested Transfers ({summary.remainingSuggestedTransfers.length})
+            কে কাকে কত টাকা দেবে ({summary.remainingSuggestedTransfers.length})
           </h3>
-          <p className="text-xs text-slate-400">Fewest possible transfers to bring everyone to ৳0</p>
+          <p className="text-xs text-slate-400">সর্বনিম্ন লেনদেনে সবার হিসাব শূন্য করার তালিকা</p>
         </div>
 
         {summary.remainingSuggestedTransfers.length === 0 ? (
           <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-6 text-center space-y-1">
             <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
-            <p className="font-display text-base font-bold text-white">All Settled Up!</p>
+            <p className="font-display text-base font-bold text-white">সব হিসাব মিটে গেছে!</p>
             <p className="text-xs text-slate-300">
               {summary.totalConfirmedSharedPoisha === 0
-                ? 'No confirmed expenses yet. Planned ৳34,500 budget does not create debts.'
-                : 'Every member has an exact ৳0 net balance.'}
+                ? 'এখনো কোনো খরচ যাচাই করা হয়নি। পরিকল্পিত ৳৩৪,৫০০ বাজেট থেকে দেনা তৈরি হয় না।'
+                : 'সবার ব্যালেন্স এখন একদম ৳0।'}
             </p>
           </div>
         ) : (
@@ -276,12 +274,12 @@ export function SettlementPage() {
                   <div className="flex items-center gap-3">
                     <Avatar member={payer} size="md" />
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
-                      <span className="font-display text-sm font-bold text-rose-300">{payer.name}</span>
+                      <span className="font-display text-sm font-bold text-rose-300">{bnMemberName(payer.id, payer.name)}</span>
                       <span className="inline-flex items-center gap-1 text-xs text-slate-400">
                         <ArrowRight className="h-4 w-4 text-cyan-400" />
-                        pays
+                        দেবেন
                       </span>
-                      <span className="font-display text-sm font-bold text-emerald-300">{receiver.name}</span>
+                      <span className="font-display text-sm font-bold text-emerald-300">{bnMemberName(receiver.id, receiver.name)}</span>
                     </div>
                     <Avatar member={receiver} size="md" />
                   </div>
@@ -294,7 +292,7 @@ export function SettlementPage() {
                       onClick={() => markTransferPaid(t)}
                       className="gradient-accent-btn rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
                     >
-                      Mark Paid
+                      পরিশোধিত
                     </button>
                   </div>
                 </div>
@@ -309,19 +307,19 @@ export function SettlementPage() {
         <div className="glass-card rounded-3xl p-5 space-y-3">
           <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
             <Clock className="h-4.5 w-4.5 text-amber-300" />
-            Awaiting Receipt Confirmation ({paidAwaitingConfirm.length})
+            প্রাপ্তি নিশ্চিতের অপেক্ষায় ({paidAwaitingConfirm.length})
           </h3>
           {paidAwaitingConfirm.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">No transfers awaiting confirmation.</p>
+            <p className="text-xs text-slate-400 py-4">কোনো লেনদেন অপেক্ষায় নেই।</p>
           ) : (
             paidAwaitingConfirm.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5">
                 <div>
                   <p className="text-sm font-bold text-white">
-                    {getMemberName(s.payerId)} → {getMemberName(s.receiverId)}
+                    {bnMemberName(s.payerId)} → {bnMemberName(s.receiverId)}
                   </p>
                   <p className="text-[11px] text-amber-200/80">
-                    Marked paid {formatRelativeTime(s.markedPaidAt ?? s.updatedAt)} · Confirm to deduct from balance
+                    পরিশোধিত {formatRelativeTime(s.markedPaidAt ?? s.updatedAt)} · প্রাপ্তি নিশ্চিত করুন
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -330,7 +328,7 @@ export function SettlementPage() {
                     onClick={() => confirmTransferReceived(s)}
                     className="rounded-xl bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950 cursor-pointer"
                   >
-                    Confirm
+                    নিশ্চিত
                   </button>
                 </div>
               </div>
@@ -341,19 +339,19 @@ export function SettlementPage() {
         <div className="glass-card rounded-3xl p-5 space-y-3">
           <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
             <CheckCircle2 className="h-4.5 w-4.5 text-emerald-300" />
-            Completed Settlement History ({confirmedSettlements.length})
+            সম্পন্ন লেনদেনের ইতিহাস ({confirmedSettlements.length})
           </h3>
           {confirmedSettlements.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">No confirmed settlements yet.</p>
+            <p className="text-xs text-slate-400 py-4">এখনো কোনো নিষ্পত্তি সম্পন্ন হয়নি।</p>
           ) : (
             confirmedSettlements.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-xs">
                 <div>
                   <p className="font-semibold text-white">
-                    {getMemberName(s.payerId)} → {getMemberName(s.receiverId)}
+                    {bnMemberName(s.payerId)} → {bnMemberName(s.receiverId)}
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    Confirmed {formatRelativeTime(s.confirmedAt ?? s.updatedAt)}
+                    নিশ্চিত {formatRelativeTime(s.confirmedAt ?? s.updatedAt)}
                   </p>
                 </div>
                 <Badge tone="emerald">{formatBDT(s.amountPoisha)}</Badge>
@@ -367,15 +365,15 @@ export function SettlementPage() {
       <div className="glass-card rounded-3xl p-5 space-y-3">
         <div>
           <h3 className="font-display text-base font-bold text-white">
-            Individual Expense Settlements ({verifiedExpenseSettlements.length}/{journeyExpenses.length} Verified)
+            প্রতিটি খরচের আলাদা নিষ্পত্তি ({verifiedExpenseSettlements.length}/{journeyExpenses.length} যাচাইকৃত)
           </h3>
           <p className="text-xs text-slate-400">
-            Breakdown per completed expense — never double-counted into the complete trip settlement above.
+            সম্পূর্ণ ট্যুর হিসাবের সাথে এগুলো কখনো দ্বিগুণ যোগ হয় না।
           </p>
         </div>
         {verifiedExpenseSettlements.length === 0 ? (
           <p className="text-xs text-slate-400 py-3">
-            No individual expense has all 4 verified contributions yet. Complete steps in the Guided Journey to unlock!
+            এখনো কোনো একক খরচে ৪ জনই মিলিয়ে জমা দেননি। খরচের যাত্রা থেকে ধাপে ধাপে সম্পন্ন করুন।
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -389,12 +387,12 @@ export function SettlementPage() {
                     onClick={() => openExpenseDetail(exp.id)}
                     className="text-left text-xs sm:text-sm font-bold text-white hover:text-cyan-300 cursor-pointer"
                   >
-                    #{detail.orderNumber} · {exp.title}
+                    #{detail.orderNumber} · {bnExpenseTitle(exp.id, exp.title)}
                   </button>
                   <Badge tone="emerald">{formatBDT(detail.groupTotalPoisha)}</Badge>
                 </div>
                 {detail.suggestedTransfers.length === 0 ? (
-                  <p className="text-[11px] text-emerald-300">Everyone paid exact share — ৳0 transfer.</p>
+                  <p className="text-[11px] text-emerald-300">সবাই সমান দিয়েছেন — কোনো লেনদেন নেই।</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {detail.suggestedTransfers.map((t) => (
@@ -402,9 +400,9 @@ export function SettlementPage() {
                         key={t.id}
                         className="inline-flex items-center gap-1 rounded-lg bg-white/[0.05] border border-white/10 px-2.5 py-1 text-[11px] text-slate-200"
                       >
-                        <strong className="text-rose-300">{getMemberName(t.payerId)}</strong>
+                        <strong className="text-rose-300">{bnMemberName(t.payerId)}</strong>
                         <ArrowRight className="h-3 w-3 text-cyan-400" />
-                        <strong className="text-emerald-300">{getMemberName(t.receiverId)}</strong>
+                        <strong className="text-emerald-300">{bnMemberName(t.receiverId)}</strong>
                         <span className="tabular-nums-bdt font-bold text-white ml-1">{formatBDT(t.amountPoisha)}</span>
                       </span>
                     ))}
@@ -420,21 +418,21 @@ export function SettlementPage() {
       <div className="glass-card rounded-3xl p-5 space-y-3">
         <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
           <History className="h-4.5 w-4.5 text-cyan-300" />
-          Financial Audit History ({state.auditLog.length})
+          আর্থিক পরিবর্তনের ইতিহাস ({state.auditLog.length})
         </h3>
         {state.auditLog.length === 0 ? (
-          <p className="text-xs text-slate-400 py-4">Expense edits, deletions &amp; settlement confirmations appear here permanently.</p>
+          <p className="text-xs text-slate-400 py-4">সব এডিট, ডিলিট ও নিষ্পত্তির রেকর্ড এখানে স্থায়ীভাবে সংরক্ষিত থাকবে।</p>
         ) : (
           <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
             {state.auditLog.map((aud) => (
               <div key={aud.id} className="flex items-start justify-between gap-3 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3.5 py-2.5 text-xs">
                 <div>
                   <p className="text-white font-medium">
-                    <span className="text-cyan-300 font-bold">{getMemberName(aud.memberId)}</span> · {aud.summary}
+                    <span className="text-cyan-300 font-bold">{bnMemberName(aud.memberId)}</span> · {aud.summary}
                   </p>
                   {aud.previousValue && (
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      Before: {aud.previousValue} {aud.newValue ? `→ After: ${aud.newValue}` : ''}
+                      আগে: {aud.previousValue} {aud.newValue ? `→ পরে: ${aud.newValue}` : ''}
                     </p>
                   )}
                 </div>

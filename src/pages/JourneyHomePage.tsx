@@ -15,7 +15,13 @@ import {
   computeExpenseJourneyDetail,
   computeMemberSubmissionProgress
 } from '../lib/finance';
-import { formatBDT, MONTH_NAMES, ordinalDay } from '../lib/format';
+import { formatBDT, MONTH_NAMES } from '../lib/format';
+import {
+  bnDayOrdinal,
+  bnExpenseIncludedNote,
+  bnExpenseTitle,
+  bnMemberName
+} from '../lib/i18nBn';
 import { TravelIconBadge } from '../components/TravelIconBadge';
 import { InstallAppBanner } from '../components/InstallAppBanner';
 import { Badge } from '../components/ui/Badge';
@@ -35,6 +41,7 @@ export function JourneyHomePage() {
   } = useTrip();
 
   const monthLabel = MONTH_NAMES[(state.trip.tourMonth - 1 + 12) % 12];
+  const activeName = bnMemberName(activeMember.id, activeMember.name);
 
   const details = useMemo(
     () => journeyExpenses.map((exp, idx) => ({ exp, detail: computeExpenseJourneyDetail(exp, idx + 1) })),
@@ -66,24 +73,24 @@ export function JourneyHomePage() {
             <Avatar member={activeMember} size="lg" showOnline />
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Welcome, <span className="text-gradient">{activeMember.name}</span>
+                স্বাগতম, <span className="text-gradient">{activeName}</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                Let’s complete your trip expenses step by step · চলো ধাপে ধাপে হিসাব শেষ করি।
+                চলো ধাপে ধাপে ট্যুরের সব খরচের হিসাব শেষ করি।
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <Badge tone="cyan">
-              21st–25th {monthLabel} {state.trip.tourYear}
+              ২১শে–২৫শে {monthLabel} {state.trip.tourYear}
             </Badge>
             <button
               onClick={() => setActivePage('progress')}
               className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
             >
               <Users className="h-3 w-3 text-violet-300" />
-              Group ({verifiedCount}/{journeyExpenses.length})
+              দল ({verifiedCount}/{journeyExpenses.length})
             </button>
           </div>
         </div>
@@ -92,9 +99,9 @@ export function JourneyHomePage() {
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-300 font-medium">
-              Your entry progress:{' '}
+              তোমার হিসাবের অগ্রগতি:{' '}
               <strong className="text-white tabular-nums-bdt">
-                {myProgress.submitted}/{myProgress.total} submitted
+                {myProgress.submitted}/{myProgress.total} জমা হয়েছে
               </strong>
             </span>
             <span className="font-mono font-bold text-cyan-300">{myPct}%</span>
@@ -113,27 +120,26 @@ export function JourneyHomePage() {
         {nextIncomplete && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-cyan-500/15 to-violet-500/15 border border-cyan-400/30 p-3.5">
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wider font-bold text-cyan-300">
+              <p className="text-[11px] font-bold text-cyan-300">
                 {myProgress.submitted === myProgress.total
-                  ? 'All Your Entries Done!'
-                  : `Up Next · Expense ${nextIncomplete.detail.orderNumber} of ${journeyExpenses.length}`}
+                  ? 'তোমার সব এন্ট্রি সম্পন্ন হয়েছে!'
+                  : `পরবর্তী ধাপ · খরচ ${nextIncomplete.detail.orderNumber} / ${journeyExpenses.length}`}
               </p>
               <p className="text-sm font-bold text-white truncate mt-0.5">
-                {nextIncomplete.exp.title}
+                {bnExpenseTitle(nextIncomplete.exp.id, nextIncomplete.exp.title)}
               </p>
               <p className="text-[11px] text-slate-300">
-                Group total {formatBDT(nextIncomplete.detail.groupTotalPoisha)} · Share{' '}
+                মোট খরচ {formatBDT(nextIncomplete.detail.groupTotalPoisha)} · জনপ্রতি{' '}
                 <span className="text-cyan-200 font-semibold">
                   {formatBDT(nextIncomplete.detail.equalSharePoisha)}
-                </span>{' '}
-                each
+                </span>
               </p>
             </div>
             <button
               onClick={() => openExpenseDetail(nextIncomplete.exp.id)}
               className="gradient-accent-btn shrink-0 inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white cursor-pointer active:scale-[0.98] transition"
             >
-              {myProgress.submitted === myProgress.total ? 'Review Expense' : 'Continue Step'}
+              {myProgress.submitted === myProgress.total ? 'খরচ দেখুন' : 'পরবর্তী ধাপে যান'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -142,13 +148,13 @@ export function JourneyHomePage() {
         {/* Quick Trip Totals Strip */}
         <div className="grid grid-cols-3 gap-2.5 pt-1">
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 text-center">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Planned Total</p>
+            <p className="text-[10px] text-slate-400 font-semibold">পরিকল্পিত মোট</p>
             <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-white mt-0.5">
               {formatBDT(summary.totalPlannedPoisha)}
             </p>
           </div>
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 text-center">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Per Person</p>
+            <p className="text-[10px] text-slate-400 font-semibold">জনপ্রতি বাজেট</p>
             <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-cyan-300 mt-0.5">
               {formatBDT(summary.plannedPerPersonPoisha)}
             </p>
@@ -157,7 +163,7 @@ export function JourneyHomePage() {
             onClick={() => setActivePage('settlement')}
             className="rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] p-3 text-center cursor-pointer transition"
           >
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Verified</p>
+            <p className="text-[10px] text-slate-400 font-semibold">যাচাইকৃত</p>
             <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-emerald-300 mt-0.5">
               {verifiedCount}/{journeyExpenses.length}
             </p>
@@ -169,18 +175,18 @@ export function JourneyHomePage() {
       <div className="flex items-center justify-between gap-2 px-1">
         <div>
           <h3 className="font-display text-lg font-bold text-white">
-            Guided Expense Journey ({journeyExpenses.length})
+            ধাপে ধাপে খরচের তালিকা ({journeyExpenses.length})
           </h3>
           <p className="text-xs text-slate-400">
-            Tap any expense card to enter what <strong className="text-white">YOU</strong> paid.
+            যেকোনো কার্ডে চাপ দিয়ে <strong className="text-white">তুমি কত টাকা দিয়েছো</strong> তা লিখো।
           </p>
         </div>
         <button
           onClick={() => openAddExpenseModal({ status: 'planned' })}
-          className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] px-3 py-2 text-xs font-semibold text-white cursor-pointer shrink-0"
         >
           <Plus className="h-3.5 w-3.5 text-cyan-300" />
-          Extra Item
+          অতিরিক্ত খরচ
         </button>
       </div>
 
@@ -195,12 +201,14 @@ export function JourneyHomePage() {
 
           const myBadge =
             myEntry.status === 'waiting'
-              ? { tone: 'amber' as const, label: 'Waiting for your input' }
+              ? { tone: 'amber' as const, label: 'তোমার হিসাব বাকি' }
               : myEntry.status === 'verified'
-              ? { tone: 'emerald' as const, label: `Verified ${formatBDT(myEntry.amountPoisha ?? 0)}` }
+              ? { tone: 'emerald' as const, label: `যাচাইকৃত ${formatBDT(myEntry.amountPoisha ?? 0)}` }
               : myEntry.status === 'updated'
-              ? { tone: 'blue' as const, label: `Updated ${formatBDT(myEntry.amountPoisha ?? 0)}` }
-              : { tone: 'cyan' as const, label: `Submitted ${formatBDT(myEntry.amountPoisha ?? 0)}` };
+              ? { tone: 'blue' as const, label: `আপডেট ${formatBDT(myEntry.amountPoisha ?? 0)}` }
+              : { tone: 'cyan' as const, label: `জমা ${formatBDT(myEntry.amountPoisha ?? 0)}` };
+
+          const incNote = bnExpenseIncludedNote(exp.id, exp.includedNote);
 
           return (
             <motion.button
@@ -233,26 +241,26 @@ export function JourneyHomePage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-[11px] font-semibold text-cyan-300">
-                          Day {exp.dayNumber} · {ordinalDay(20 + exp.dayNumber)}
+                          দিন {exp.dayNumber} · {bnDayOrdinal(20 + exp.dayNumber)}
                         </span>
                         {isVerified && (
                           <Badge tone="emerald">
-                            <CheckCircle2 className="h-3 w-3" /> Complete
+                            <CheckCircle2 className="h-3 w-3" /> সম্পন্ন
                           </Badge>
                         )}
                         {isAttention && (
                           <Badge tone="rose">
-                            <AlertTriangle className="h-3 w-3" /> Needs attention
+                            <AlertTriangle className="h-3 w-3" /> মনোযোগ প্রয়োজন
                           </Badge>
                         )}
                         {!isVerified && !isAttention && (
                           <Badge tone="slate">
-                            <Clock className="h-3 w-3" /> {detail.submittedCount}/4 submitted
+                            <Clock className="h-3 w-3" /> {detail.submittedCount}/4 জমা
                           </Badge>
                         )}
                       </div>
                       <h4 className="mt-1 font-display text-base sm:text-lg font-bold text-white leading-snug">
-                        {exp.title}
+                        {bnExpenseTitle(exp.id, exp.title)}
                       </h4>
                     </div>
 
@@ -263,14 +271,14 @@ export function JourneyHomePage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <div>
-                        <p className="text-[10px] uppercase tracking-wider text-slate-500">Group Total</p>
+                        <p className="text-[10px] text-slate-500">মোট খরচ</p>
                         <p className="tabular-nums-bdt text-base sm:text-lg font-extrabold text-white leading-none">
                           {formatBDT(detail.groupTotalPoisha)}
                         </p>
                       </div>
                       <div className="h-6 w-px bg-white/10" />
                       <div>
-                        <p className="text-[10px] uppercase tracking-wider text-slate-500">Equal Share</p>
+                        <p className="text-[10px] text-slate-500">সমান ভাগ</p>
                         <p className="tabular-nums-bdt text-sm sm:text-base font-bold text-cyan-300 leading-none">
                           {formatBDT(detail.equalSharePoisha)}/জন
                         </p>
@@ -285,6 +293,7 @@ export function JourneyHomePage() {
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {detail.memberEntries.map((entry) => {
                         const m = getMember(entry.memberId);
+                        const mName = bnMemberName(m.id, m.name);
                         const submitted = entry.status !== 'waiting';
                         return (
                           <span
@@ -294,14 +303,9 @@ export function JourneyHomePage() {
                                 ? 'bg-emerald-500/12 border-emerald-400/25 text-emerald-200'
                                 : 'bg-white/[0.03] border-white/10 text-slate-400'
                             }`}
-                            title={
-                              submitted
-                                ? `${m.name}: ${formatBDT(entry.amountPoisha ?? 0)}`
-                                : `${m.name}: Waiting for input`
-                            }
                           >
                             <Avatar member={m} size="xs" />
-                            <span>{m.name}</span>
+                            <span>{mName}</span>
                             <span className="h-1.5 w-1.5 rounded-full bg-current" />
                           </span>
                         );
@@ -309,10 +313,10 @@ export function JourneyHomePage() {
                     </div>
                   </div>
 
-                  {exp.includedNote && (
+                  {incNote && (
                     <p className="text-[11px] text-cyan-200/85 flex items-start gap-1.5 pt-0.5">
                       <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-cyan-300" />
-                      <span>{exp.includedNote}</span>
+                      <span>{incNote}</span>
                     </p>
                   )}
                 </div>

@@ -5,6 +5,18 @@ import type { ActivityItem, MemberId } from '../types/tripmate';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { formatBDT, formatRelativeTime } from '../lib/format';
+import { bnMemberName } from '../lib/i18nBn';
+
+const ENTITY_LABEL: Record<ActivityItem['entityType'], string> = {
+  expense: 'খরচ',
+  settlement: 'নিষ্পত্তি',
+  itinerary: 'ভ্রমণসূচি',
+  trip: 'ট্রিপ রুম',
+  note: 'নোট',
+  checklist: 'তালিকা',
+  gallery: 'ছবি',
+  member: 'সদস্য'
+};
 
 export function ActivityFeedPage() {
   const { state, getMember, setActivePage } = useTrip();
@@ -20,7 +32,7 @@ export function ActivityFeedPage() {
   }, [memberFilter, state.activities, typeFilter]);
 
   const jumpTo = (type: ActivityItem['entityType']) => {
-    if (type === 'expense') setActivePage('expenses');
+    if (type === 'expense') setActivePage('home');
     else if (type === 'settlement') setActivePage('settlement');
     else if (type === 'itinerary') setActivePage('itinerary');
     else if (type === 'note') setActivePage('notes');
@@ -34,10 +46,10 @@ export function ActivityFeedPage() {
         <div>
           <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
             <Activity className="h-5 w-5 text-cyan-300" />
-            Real-Time Activity Feed
+            লাইভ কার্যক্রম
           </h2>
           <p className="text-xs text-slate-400">
-            Every expense, contribution, settlement &amp; edit across Abid, Fardin, Neha &amp; Mimma
+            আবিদ, ফারদিন, নেহা ও মিম্মার সব খরচ, জমা ও আপডেট
           </p>
         </div>
 
@@ -48,20 +60,20 @@ export function ActivityFeedPage() {
             onChange={(e) => setTypeFilter(e.target.value as ActivityItem['entityType'] | 'all')}
             className="rounded-lg bg-[#0D1526] border border-white/12 px-2.5 py-1.5 text-xs text-slate-200"
           >
-            <option value="all">All Events</option>
-            <option value="expense">Expenses</option>
-            <option value="settlement">Settlements</option>
-            <option value="itinerary">Itinerary</option>
-            <option value="trip">Trip Room</option>
+            <option value="all">সব কার্যক্রম</option>
+            <option value="expense">খরচ</option>
+            <option value="settlement">নিষ্পত্তি</option>
+            <option value="itinerary">ভ্রমণসূচি</option>
+            <option value="trip">ট্রিপ রুম</option>
           </select>
           <select
             value={memberFilter}
             onChange={(e) => setMemberFilter(e.target.value as MemberId | 'all')}
             className="rounded-lg bg-[#0D1526] border border-white/12 px-2.5 py-1.5 text-xs text-slate-200"
           >
-            <option value="all">All Members</option>
+            <option value="all">সব সদস্য</option>
             {state.members.map((m) => (
-              <option key={m.id} value={m.id}>{m.name}</option>
+              <option key={m.id} value={m.id}>{bnMemberName(m.id, m.name)}</option>
             ))}
           </select>
         </div>
@@ -70,7 +82,7 @@ export function ActivityFeedPage() {
       <div className="space-y-2.5">
         {items.length === 0 ? (
           <div className="glass-card rounded-3xl p-10 text-center text-xs text-slate-400">
-            No matching activity items yet.
+            এখনো কোনো কার্যক্রম নেই।
           </div>
         ) : (
           items.map((act) => {
@@ -92,9 +104,9 @@ export function ActivityFeedPage() {
                 <Avatar member={member} size="md" />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-display text-sm font-bold text-white">{member.name}</span>
+                    <span className="font-display text-sm font-bold text-white">{bnMemberName(member.id, member.name)}</span>
                     <span className="text-sm text-slate-200">{act.action}</span>
-                    <Badge tone={tone}>{act.entityType}</Badge>
+                    <Badge tone={tone}>{ENTITY_LABEL[act.entityType] ?? act.entityType}</Badge>
                   </div>
                   <p className="text-xs text-slate-400">{act.detail}</p>
                 </div>

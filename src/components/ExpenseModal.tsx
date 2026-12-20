@@ -10,7 +10,8 @@ import {
   poishaToBdt,
   validateContributions
 } from '../lib/finance';
-import { createId, formatBDT, getTourDateISO, ordinalDay } from '../lib/format';
+import { createId, formatBDT, getTourDateISO } from '../lib/format';
+import { bnCategory, bnDayOrdinal, bnMemberName, bnPaymentMethod } from '../lib/i18nBn';
 import type {
   AmountBasis,
   Contribution,
@@ -246,14 +247,14 @@ export function ExpenseModal() {
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
               <div>
                 <h2 className="font-display text-lg font-bold text-white">
-                  {editingExpense ? 'Edit Expense' : 'Add Expense'}
+                  {editingExpense ? 'খরচ এডিট করুন' : 'নতুন খরচ যোগ করুন'}
                 </h2>
                 <p className="text-xs text-slate-400">
                   {status === 'planned'
-                    ? 'Planned item — does NOT affect settlement balances.'
+                    ? 'পরিকল্পিত খরচ — হিসাব নিষ্পত্তিতে প্রভাব ফেলবে না।'
                     : isShared
-                    ? 'Confirmed actual — split equally ÷4 in integer poisha.'
-                    : 'Personal expense — excluded from group settlement.'}
+                    ? 'নিশ্চিত আসল খরচ — ৪ জনে সমান ভাগ হবে।'
+                    : 'ব্যক্তিগত খরচ — গ্রুপ হিসাব থেকে বাদ থাকবে।'}
                 </p>
               </div>
               <button
@@ -304,7 +305,7 @@ export function ExpenseModal() {
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    Confirmed Actual
+                    নিশ্চিত আসল
                   </button>
                   <button
                     type="button"
@@ -315,7 +316,7 @@ export function ExpenseModal() {
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    Planned
+                    পরিকল্পিত
                   </button>
                 </div>
 
@@ -329,7 +330,7 @@ export function ExpenseModal() {
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    Shared (÷4)
+                    শেয়ার্ড (÷৪)
                   </button>
                   <button
                     type="button"
@@ -340,19 +341,19 @@ export function ExpenseModal() {
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    Personal
+                    ব্যক্তিগত
                   </button>
                 </div>
               </div>
 
               {/* Title */}
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Expense Title</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">খরচের নাম</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Snacks at Marine Drive"
+                  placeholder="যেমন: মেরিন ড্রাইভে চা-নাস্তা"
                   className="w-full rounded-xl bg-white/[0.05] border border-white/12 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
                 />
               </div>
@@ -361,7 +362,7 @@ export function ExpenseModal() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    Amount (BDT)
+                    টাকার পরিমাণ (BDT)
                   </label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyan-300 font-semibold">৳</span>
@@ -379,7 +380,7 @@ export function ExpenseModal() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1.5">Amount Basis</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">হিসাবের ধরন</label>
                   <div className="rounded-xl bg-white/[0.04] p-1 flex border border-white/10 h-[42px]">
                     <button
                       type="button"
@@ -390,7 +391,7 @@ export function ExpenseModal() {
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      Group Total
+                      গ্রুপ মোট
                     </button>
                     <button
                       type="button"
@@ -401,7 +402,7 @@ export function ExpenseModal() {
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      Per Person (×4)
+                      জনপ্রতি (×৪)
                     </button>
                   </div>
                 </div>
@@ -410,13 +411,13 @@ export function ExpenseModal() {
               {/* Live calculated total preview */}
               <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-r from-cyan-500/10 to-violet-500/10 px-4 py-3 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] text-slate-300 uppercase tracking-wider font-semibold">
-                    Calculated Group Total
+                  <p className="text-[11px] text-slate-300 font-semibold">
+                    মোট গ্রুপ খরচ
                   </p>
                   <p className="text-xs text-slate-400">
                     {amountBasis === 'per_person'
-                      ? `${formatBDT(inputPoisha)} × 4 travelers`
-                      : 'Entered directly as total group cost'}
+                      ? `${formatBDT(inputPoisha)} × ৪ জন সদস্য`
+                      : 'সরাসরি পুরো গ্রুপের খরচ'}
                   </p>
                 </div>
                 <div className="text-right">
@@ -434,7 +435,7 @@ export function ExpenseModal() {
               {/* Day, Category, Method */}
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1.5">Tour Day</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">দিন</label>
                   <select
                     value={dayNumber}
                     onChange={(e) => setDayNumber(Number(e.target.value))}
@@ -442,14 +443,14 @@ export function ExpenseModal() {
                   >
                     {[1, 2, 3, 4, 5].map((d) => (
                       <option key={d} value={d}>
-                        Day {d} ({ordinalDay(20 + d)})
+                        দিন {d} ({bnDayOrdinal(20 + d)})
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1.5">Category</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">ক্যাটাগরি</label>
                   <select
                     value={category}
                     onChange={(e) => handleCategoryChange(e.target.value as ExpenseCategory)}
@@ -457,14 +458,14 @@ export function ExpenseModal() {
                   >
                     {ALL_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {bnCategory(c)}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1.5">Method</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">মাধ্যম</label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
@@ -472,7 +473,7 @@ export function ExpenseModal() {
                   >
                     {PAYMENT_METHODS.map((pm) => (
                       <option key={pm} value={pm}>
-                        {pm}
+                        {bnPaymentMethod(pm)}
                       </option>
                     ))}
                   </select>
@@ -485,14 +486,14 @@ export function ExpenseModal() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold text-white">
                       <Users className="h-4 w-4 text-cyan-300" />
-                      <span>Who actually paid?</span>
+                      <span>কে টাকা দিয়েছেন?</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setMultiPayerMode((v) => !v)}
                       className="text-xs font-medium text-cyan-300 hover:text-cyan-200 cursor-pointer"
                     >
-                      {multiPayerMode ? 'Switch to single payer' : 'Multiple payers?'}
+                      {multiPayerMode ? 'একক প্রদানে ফিরুন' : 'একাধিক জন দিয়েছেন?'}
                     </button>
                   </div>
 
@@ -510,20 +511,20 @@ export function ExpenseModal() {
                           }`}
                         >
                           <Avatar member={m} size="sm" />
-                          <span className="text-[11px] font-semibold text-white">{m.name}</span>
+                          <span className="text-[11px] font-semibold text-white">{bnMemberName(m.id, m.name)}</span>
                         </button>
                       ))}
                     </div>
                   ) : (
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] text-slate-400">Enter exact amount each friend paid:</span>
+                        <span className="text-[11px] text-slate-400">কে কত টাকা দিয়েছেন লিখুন:</span>
                         <button
                           type="button"
                           onClick={handleSplitEqualPayers}
                           className="text-[11px] font-semibold text-violet-300 hover:text-violet-200 cursor-pointer"
                         >
-                          Split equally
+                          সমান ভাগ করুন
                         </button>
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -531,7 +532,7 @@ export function ExpenseModal() {
                           <div key={m.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2">
                             <Avatar member={m} size="xs" />
                             <div className="min-w-0 flex-1">
-                              <p className="text-[11px] text-slate-300 leading-none mb-1">{m.name}</p>
+                              <p className="text-[11px] text-slate-300 leading-none mb-1">{bnMemberName(m.id, m.name)}</p>
                               <div className="flex items-center gap-1">
                                 <span className="text-xs text-slate-400">৳</span>
                                 <input
@@ -621,7 +622,7 @@ export function ExpenseModal() {
                   className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Delete
+                  মুছুন
                 </button>
               ) : (
                 <div />
@@ -632,14 +633,14 @@ export function ExpenseModal() {
                   onClick={closeExpenseModal}
                   className="rounded-xl border border-white/12 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5 cursor-pointer"
                 >
-                  Cancel
+                  বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="gradient-accent-btn rounded-xl px-5 py-2 text-xs font-bold text-white transition active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                 >
-                  {saving ? 'Saving...' : editingExpense ? 'Save Changes' : status === 'confirmed' ? 'Save Actual Expense' : 'Save Planned'}
+                  {saving ? 'সেভ হচ্ছে...' : editingExpense ? 'পরিবর্তন সেভ করুন' : status === 'confirmed' ? 'খরচ সেভ করুন' : 'পরিকল্পিত সেভ করুন'}
                 </button>
               </div>
             </div>

@@ -5,6 +5,7 @@ import { useTrip } from '../store/TripContext';
 import { Avatar } from '../components/ui/Avatar';
 import { InstallAppBanner } from '../components/InstallAppBanner';
 import { formatBDT, MONTH_NAMES } from '../lib/format';
+import { bnMemberName, bnMemberTagline } from '../lib/i18nBn';
 
 export function SplashPage() {
   const { state, summary, enterApp, setActiveMemberId, syncMode } = useTrip();
@@ -12,11 +13,10 @@ export function SplashPage() {
 
   return (
     <div className="min-h-screen app-ambient-bg text-slate-100 relative overflow-hidden">
-      {/* Subtle hero backdrop using Merinja Valley */}
       <div className="absolute inset-x-0 top-0 h-[56vh] overflow-hidden pointer-events-none">
         <img
           src={`${import.meta.env.BASE_URL}images/merinja-valley.jpg`}
-          alt="Merinja Valley above the clouds"
+          alt="মেঘের উপরে মেরিনজা ভ্যালি"
           className="h-full w-full object-cover opacity-28 scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#070C17]/50 via-[#070C17]/75 to-[#070C17]" />
@@ -31,21 +31,20 @@ export function SplashPage() {
             </div>
             <div>
               <span className="font-display text-xl font-extrabold tracking-tight text-white">
-                TRIPMATE <span className="text-cyan-400">4</span>
+                ট্রিপমেট <span className="text-cyan-400">৪</span>
               </span>
               <p className="text-[11px] text-slate-300/80 leading-none">
-                Private Group Travel &amp; Finance PWA
+                ৪ বন্ধুর লাইভ ট্যুর ও হিসাব অ্যাপ
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-200 backdrop-blur-md">
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200 backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5" />
-            {syncMode === 'cloud' ? 'Cloud Live Sync Active' : 'Local Multi-Tab Ready'}
+            {syncMode === 'cloud' ? 'লাইভ ক্লাউড সিঙ্ক চালু' : 'অটো-সিঙ্ক প্রস্তুত'}
           </span>
         </header>
 
-        {/* Install App Banner right on arrival */}
         <InstallAppBanner className="mt-4" />
 
         {/* Main Hero */}
@@ -57,19 +56,19 @@ export function SplashPage() {
               transition={{ duration: 0.45 }}
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-cyan-200 backdrop-blur-md"
             >
-              <span>21st–25th {monthLabel} {state.trip.tourYear}</span>
+              <span>২১শে–২৫শে {monthLabel} {state.trip.tourYear}</span>
               <span className="text-slate-500">•</span>
-              <span>Dhaka → Merinja → Cox’s Bazar</span>
+              <span>ঢাকা → মেরিনজা → কক্সবাজার</span>
             </motion.div>
 
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.08 }}
-              className="font-display text-3xl sm:text-5xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] text-white"
+              className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-white"
             >
               তুমি কে?{' '}
-              <span className="text-gradient">Who are you?</span>
+              <span className="text-gradient">নিজের নাম বেছে নাও</span>
             </motion.h1>
 
             <motion.p
@@ -78,7 +77,7 @@ export function SplashPage() {
               transition={{ duration: 0.5, delay: 0.14 }}
               className="text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed"
             >
-              নিজের নাম সিলেক্ট করে ট্রিপ রুমে ঢোকো! একবার সিলেক্ট করলে এই ফোনে সেভ থাকবে (যেকোনো সময় Settings থেকে পরিবর্তন করা যাবে)।
+              নিজের প্রোফাইল সিলেক্ট করে ট্রিপ রুমে ঢোকো! একবার সিলেক্ট করলে এই ফোনে সেভ থাকবে (যেকোনো সময় মেনু থেকে পরিবর্তন করা যাবে)।
             </motion.p>
 
             {/* Primary 4-Member Identity Picker */}
@@ -100,9 +99,9 @@ export function SplashPage() {
                   <Avatar member={m} size="lg" showOnline />
                   <div className="text-center">
                     <p className="font-display text-base font-extrabold text-white group-hover:text-cyan-200 transition">
-                      {m.name}
+                      {bnMemberName(m.id, m.name)}
                     </p>
-                    <p className="text-[10px] text-slate-400">{m.tagline}</p>
+                    <p className="text-[10px] text-slate-400">{bnMemberTagline(m.id, m.tagline)}</p>
                   </div>
                 </button>
               ))}
@@ -116,20 +115,20 @@ export function SplashPage() {
               className="grid grid-cols-3 gap-3 max-w-lg pt-1"
             >
               <div className="glass-card rounded-2xl p-3.5">
-                <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Planned Total</p>
+                <p className="text-[11px] text-slate-400 font-semibold">মোট বাজেট</p>
                 <p className="mt-1 tabular-nums-bdt text-lg sm:text-xl font-bold text-white">
                   {formatBDT(summary.totalPlannedPoisha)}
                 </p>
               </div>
               <div className="glass-card rounded-2xl p-3.5">
-                <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Per Person</p>
+                <p className="text-[11px] text-slate-400 font-semibold">জনপ্রতি</p>
                 <p className="mt-1 tabular-nums-bdt text-lg sm:text-xl font-bold text-cyan-300">
                   {formatBDT(summary.plannedPerPersonPoisha)}
                 </p>
               </div>
               <div className="glass-card rounded-2xl p-3.5">
-                <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Travelers</p>
-                <p className="mt-1 font-display text-lg sm:text-xl font-bold text-violet-300">4 Equal</p>
+                <p className="text-[11px] text-slate-400 font-semibold">সদস্য</p>
+                <p className="mt-1 font-display text-lg sm:text-xl font-bold text-violet-300">৪ জন সমান</p>
               </div>
             </motion.div>
 
@@ -144,7 +143,7 @@ export function SplashPage() {
                 onClick={() => enterApp('home')}
                 className="gradient-accent-btn inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-xl cursor-pointer transition active:scale-[0.98]"
               >
-                Open Trip Dashboard
+                হিসাব শুরু করুন
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
@@ -152,7 +151,7 @@ export function SplashPage() {
                 className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition cursor-pointer"
               >
                 <Users className="h-4 w-4 text-cyan-300" />
-                Cloud Sign In / Room
+                রুম ও সিঙ্ক সেটিংস
               </button>
             </motion.div>
           </div>
@@ -165,10 +164,10 @@ export function SplashPage() {
             className="lg:col-span-5 grid grid-cols-2 gap-3"
           >
             {[
-              { src: `${import.meta.env.BASE_URL}images/merinja-valley.jpg`, day: 'Day 2 · 22nd', title: 'Merinja Valley', sub: 'Resort ৳6,000' },
-              { src: `${import.meta.env.BASE_URL}images/beach-valley-resort.jpg`, day: 'Day 3 · 23rd', title: 'Beach Valley Resort', sub: 'Stay+Food ৳6,800' },
-              { src: `${import.meta.env.BASE_URL}images/hotel-regal-palace.jpg`, day: 'Day 4 · 24th', title: 'Hotel Regal Park', sub: 'Incl. Breakfast ৳5,500' },
-              { src: `${import.meta.env.BASE_URL}images/patuartek-beach.jpg`, day: 'Day 5 · 25th', title: 'Marine Drive & Patuartek', sub: 'Auto ৳1,000 group' }
+              { src: `${import.meta.env.BASE_URL}images/merinja-valley.jpg`, day: 'দিন ২ · ২২শে', title: 'মেরিনজা ভ্যালি', sub: 'রিসোর্ট ৳৬,০০০' },
+              { src: `${import.meta.env.BASE_URL}images/beach-valley-resort.jpg`, day: 'দিন ৩ · ২৩শে', title: 'বিচ ভ্যালি রিসোর্ট', sub: 'থাকা+খাওয়া ৳৬,৮০০' },
+              { src: `${import.meta.env.BASE_URL}images/hotel-regal-palace.jpg`, day: 'দিন ৪ · ২৪শে', title: 'হোটেল রিগ্যাল পার্ক', sub: 'নাস্তাসহ ৳৫,৫০০' },
+              { src: `${import.meta.env.BASE_URL}images/patuartek-beach.jpg`, day: 'দিন ৫ · ২৫শে', title: 'মেরিন ড্রাইভ ও পাটুয়ারটেক', sub: 'অটো ৳১,০০০ গ্রুপ' }
             ].map((card, idx) => (
               <div
                 key={card.title}
@@ -197,10 +196,10 @@ export function SplashPage() {
         {/* Footer feature highlights */}
         <footer className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10">
           {[
-            { icon: Wallet, title: 'Integer Poisha Engine', desc: 'Exact ÷4 split, zero rounding drift' },
-            { icon: ShieldCheck, title: 'Private Trip Security', desc: 'Firebase Auth + Firestore Rules' },
-            { icon: WifiOff, title: 'Offline Queue Ready', desc: 'IndexedDB cache + auto-sync' },
-            { icon: Smartphone, title: 'Installable PWA', desc: 'Works on Android & iPhone' }
+            { icon: Wallet, title: 'সঠিক সমান ভাগ', desc: '৪ জনে নিখুঁত পয়সা হিসাব' },
+            { icon: ShieldCheck, title: 'লাইভ ক্লাউড সিঙ্ক', desc: 'সব ফোনে সাথে সাথে আপডেট' },
+            { icon: WifiOff, title: 'অফলাইন সাপোর্ট', desc: 'নেট এলেই অটো সিঙ্ক' },
+            { icon: Smartphone, title: 'অটো-আপডেট অ্যাপ', desc: 'অ্যাপ খুললেই নতুন ভার্সন' }
           ].map((f) => {
             const Icon = f.icon;
             return (
