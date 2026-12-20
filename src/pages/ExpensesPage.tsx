@@ -11,7 +11,7 @@ import {
   UserCheck
 } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
-import { ALL_CATEGORIES } from '../lib/finance';
+import { ALL_CATEGORIES, computeLiveRefundPreview } from '../lib/finance';
 import { exportExpensesCSV, exportTripReportPDF } from '../lib/export';
 import { formatBDT } from '../lib/format';
 import {
@@ -33,6 +33,7 @@ export function ExpensesPage() {
     summary,
     openAddExpenseModal,
     openEditExpenseModal,
+    activeMemberId,
     getMember
   } = useTrip();
 
@@ -259,20 +260,47 @@ export function ExpensesPage() {
                   )}
 
                   {paidContribs.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="text-[10px] text-slate-500 font-semibold">দিয়েছেন:</span>
-                      {paidContribs.map((c) => (
-                        <span
-                          key={c.id}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 pl-1 pr-2.5 py-0.5 text-[11px] text-white"
-                        >
-                          <Avatar member={getMember(c.memberId)} size="xs" />
-                          <span>{bnMemberName(c.memberId)}</span>
-                          <span className="tabular-nums-bdt text-emerald-300 font-semibold">
-                            {formatBDT(c.amountPoisha)}
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] text-slate-500 font-semibold">দিয়েছেন:</span>
+                        {paidContribs.map((c) => (
+                          <span
+                            key={c.id}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 pl-1 pr-2.5 py-0.5 text-[11px] text-white"
+                          >
+                            <Avatar member={getMember(c.memberId)} size="xs" />
+                            <span>{bnMemberName(c.memberId)}</span>
+                            <span className="tabular-nums-bdt text-emerald-300 font-semibold">
+                              {formatBDT(c.amountPoisha)}
+                            </span>
                           </span>
-                        </span>
-                      ))}
+                        ))}
+                      </div>
+                      {exp.isShared && (() => {
+                        const refund = computeLiveRefundPreview(exp, activeMemberId);
+                        if (!refund || refund.deltaPoisha === 0) return null;
+                        return (
+                          <p
+                            className={`text-[11px] font-semibold ${
+                              refund.deltaPoisha > 0 ? 'text-emerald-300' : 'text-rose-300'
+                            }`}
+                          >
+                            {refund.deltaPoisha > 0
+                              ? `ফেরত পাবে ${formatBDT(refund.deltaPoisha, { signed: true })}`
+                              : `দিতে হবে ${formatBDT(Math.abs(refund.deltaPoisha))}`}
+                            {refund.counterparties.length > 0 && (
+                              <span className="font-normal text-slate-300">
+                                {' '}
+                                ({refund.deltaPoisha > 0 ? 'নেবে: ' : 'দেবে: '}
+                                {refund.counterparties
+                                  .map((cp) => `${bnMemberName(cp.memberId)} ${formatBDT(cp.amountPoisha)}`)
+                                  .join(', ')}
+                                {refund.isPreview ? ' · প্রাক্কলিত' : ''})
+                              </span>
+                            )}
+                          </p>
+                        );
+                      })()}
                     </div>
                   ) : (
                     <p className="text-[11px] text-amber-300/80 pt-0.5">

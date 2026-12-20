@@ -5,6 +5,7 @@ import {
   computeExpenseJourneyDetail,
   computeFinancialSummary,
   computeGroupTotalPoisha,
+  computeLiveRefundPreview,
   computeMemberSubmissionProgress,
   JOURNEY_EXPENSE_IDS,
   sortExpensesChronologically,
@@ -310,5 +311,51 @@ describe('TRIPMATE 4 Financial Engine', () => {
     expect(progress.abid.submitted).toBe(1);
     expect(progress.abid.total).toBe(2);
     expect(progress.fardin.submitted).toBe(0);
+  });
+
+  it('computes live refund preview & exact finalized counterparties when paying extra', () => {
+    // Preview when Abid pays full ৳4,600 while others are waiting
+    const singlePaid = makeExpense({
+      id: 'plan-d1-hanif',
+      groupTotalPoisha: bdtToPoisha(4600),
+      contributions: [
+        { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(4600), paymentStatus: 'paid', recordedAt: 't1' }
+      ]
+    });
+    const preview = computeLiveRefundPreview(singlePaid, 'abid')!;
+    expect(preview.isPreview).toBe(true);
+    expect(preview.deltaPoisha).toBe(bdtToPoisha(3450));
+    expect(preview.counterparties.map((c) => [c.memberId, c.amountPoisha])).toEqual([
+      ['fardin', bdtToPoisha(1150)],
+      ['neha', bdtToPoisha(1150)],
+      ['mimma', bdtToPoisha(1150)]
+    ]);
+
+    // Finalized when all 4 submit exact ৳4,600
+    const allPaid = makeExpense({
+      id: 'plan-d1-hanif',
+      groupTotalPoisha: bdtToPoisha(4600),
+      contributions: [
+        { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(1500), paymentStatus: 'paid', recordedAt: 't1' },
+        { id: 'sub-fardin', memberId: 'fardin', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' },
+        { id: 'sub-neha', memberId: 'neha', amountPoisha: bdtToPoisha(1100), paymentStatus: 'paid', recordedAt: 't1' },
+        { id: 'sub-mimma', memberId: 'mimma', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' }
+      ]
+    });
+    const exactAbid = computeLiveRefundPreview(allPaid, 'abid')!;
+    expect(exactAbid.isPreview).toBe(false);
+    expect(exactAbid.isFinalized).toBe(true);
+    expect(exactAbid.deltaPoisha).toBe(bdtToPoisha(350));
+    expect(exactAbid.counterparties.map((c) => [c.memberId, c.amountPoisha])).toEqual([
+      ['fardin', bdtToPoisha(150)],
+      ['mimma', bdtToPoisha(150)],
+      ['neha', bdtToPoisha(50)]
+    ]);
+
+    const exactFardin = computeLiveRefundPreview(allPaid, 'fardin')!;
+    expect(exactFardin.deltaPoisha).toBe(bdtToPoisha(-150));
+    expect(exactFardin.counterparties.map((c) => [c.memberId, c.amountPoisha])).toEqual([
+      ['abid', bdtToPoisha(150)]
+    ]);
   });
 });

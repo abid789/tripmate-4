@@ -513,3 +513,155 @@ export function computeMemberSubmissionProgress(
 
   return result;
 }
+
+export interface LiveRefundPreview {
+  memberId: MemberId;
+  paidPoisha: number;
+  equalSharePoisha: number;
+  deltaPoisha: number; // positive = will get back, negative = owes, 0 = settled
+  isPreview: boolean; // true if not all 4 submitted/exact yet
+  isFinalized: boolean;
+  /** Exact people to collect from (if delta > 0) or pay to (if delta < 0) */
+  counterparties: Array<{
+    memberId: MemberId;
+    amountPoisha: number;
+    memberStatus: 'waiting' | 'submitted' | 'updated' | 'verified';
+  }>;
+}
+
+/**
+ * Compute side-by-side "how much I get back / owe and from whom" for a specific member on an expense.
+ * - Never mutates any stored data or finalizes premature settlements.
+ * - When finalized (4/4 exact), returns the exact verified min-transfer counterparties (isPreview: false).
+ * - When still incomplete, computes a transparent live estimate (isPreview: true) so a member who
+ *   paid extra immediately sees who needs to cover the equal ÷4 share.
+ */
+export function computeLiveRefundPreview(
+  expense: Expense,
+  memberId: MemberId,
+  overrideMyPaidPoisha?: number | null,
+  memberIds: readonly MemberId[] = CANONICAL_MEMBER_IDS
+): LiveRefundPreview | null {
+  const effectiveContributions =
+    overrideMyPaidPoisha !== undefined && overrideMyPaidPoisha !== null
+      ? upsertSingleMemberContribution(expense, memberId, overrideMyPaidPoisha, new Date().toISOString())
+      : expense.contributions;
+
+  const detail = computeExpenseJourneyDetail({ ...expense, contributions: effectiveContributions }, 1, memberIds);
+  const myEntry = detail.memberEntries.find((m) => m.memberId === memberId);
+  if (!myEntry || myEntry.amountPoisha === null) return null;
+
+  const paidPoisha = myEntry.amountPoisha;
+  const equalSharePoisha = myEntry.equalSharePoisha;
+  const deltaPoisha = paidPoisha - equalSharePoisha;
+
+  if (deltaPoisha === 0) {
+    return {
+      memberId,
+      paidPoisha,
+      equalSharePoisha,
+      deltaPoisha: 0,
+      isPreview: !detail.isFinalized,
+      isFinalized: detail.isFinalized,
+      counterparties: []
+    };
+  }
+
+  // Case 1: Finalized (all 4 submitted & sum === groupTotal) -> exact min-transfers
+  if (detail.isFinalized) {
+    const list = detail.suggestedTransfers
+      .filter((t) => (deltaPoisha > 0 ? t.receiverId === memberId : t.payerId === memberId))
+      .map((t) => ({
+        memberId: deltaPoisha > 0 ? t.payerId : t.receiverId,
+        amountPoisha: t.amountPoisha,
+        memberStatus: 'verified' as const
+      }));
+    return {
+      memberId,
+      paidPoisha,
+      equalSharePoisha,
+      deltaPoisha,
+      isPreview: false,
+      isFinalized: true,
+      counterparties: list
+    };
+  }
+
+  // Case 2: Incomplete live preview — treat each member's current gap against their equal ÷4 share
+  // (waiting members count as ৳0 *only for this clearly labeled preview* so the payer sees who owes ÷4!)
+  const balances = detail.memberEntries.map((entry) => ({
+    memberId: entry.memberId,
+    netBalancePoisha: (entry.amountPoisha ?? 0) - entry.equalSharePoisha
+  }));
+
+  // If the user paid extra (`deltaPoisha > 0`), match their receivable against others who have paid less than share
+  const statusMap = new Map(detail.memberEntries.map((e) => [e.memberId, e.status]));
+
+  if (deltaPoisha > 0) {
+    let remainingToCollect = deltaPoisha;
+    const counterparties: LiveRefundPreview['counterparties'] = [];
+
+    // Prioritize confirmed underpayers first, then waiting members in canonical order
+    const candidates = balances
+      .filter((b) => b.memberId !== memberId && b.netBalancePoisha < 0)
+      .sort((a, b) => {
+        const aWait = statusMap.get(a.memberId) === 'waiting' ? 1 : 0;
+        const bWait = statusMap.get(b.memberId) === 'waiting' ? 1 : 0;
+        if (aWait !== bWait) return aWait - bWait;
+        return a.netBalancePoisha - b.netBalancePoisha;
+      });
+
+    for (const cand of candidates) {
+      if (remainingToCollect <= 0) break;
+      const take = Math.min(remainingToCollect, Math.abs(cand.netBalancePoisha));
+      if (take > 0) {
+        counterparties.push({
+          memberId: cand.memberId,
+          amountPoisha: take,
+          memberStatus: statusMap.get(cand.memberId) ?? 'waiting'
+        });
+        remainingToCollect -= take;
+      }
+    }
+
+    return {
+      memberId,
+      paidPoisha,
+      equalSharePoisha,
+      deltaPoisha,
+      isPreview: true,
+      isFinalized: false,
+      counterparties
+    };
+  }
+
+  // User paid less than equal share (`deltaPoisha < 0`) -> show who has overpaid so far
+  let remainingToPay = Math.abs(deltaPoisha);
+  const counterparties: LiveRefundPreview['counterparties'] = [];
+  const creditors = balances
+    .filter((b) => b.memberId !== memberId && b.netBalancePoisha > 0)
+    .sort((a, b) => b.netBalancePoisha - a.netBalancePoisha);
+
+  for (const cred of creditors) {
+    if (remainingToPay <= 0) break;
+    const pay = Math.min(remainingToPay, cred.netBalancePoisha);
+    if (pay > 0) {
+      counterparties.push({
+        memberId: cred.memberId,
+        amountPoisha: pay,
+        memberStatus: statusMap.get(cred.memberId) ?? 'submitted'
+      });
+      remainingToPay -= pay;
+    }
+  }
+
+  return {
+    memberId,
+    paidPoisha,
+    equalSharePoisha,
+    deltaPoisha,
+    isPreview: true,
+    isFinalized: false,
+    counterparties
+  };
+}

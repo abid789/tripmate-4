@@ -13,6 +13,7 @@ import {
 import { useTrip } from '../store/TripContext';
 import {
   computeExpenseJourneyDetail,
+  computeLiveRefundPreview,
   computeMemberSubmissionProgress
 } from '../lib/finance';
 import { formatBDT, MONTH_NAMES } from '../lib/format';
@@ -209,6 +210,7 @@ export function JourneyHomePage() {
               : { tone: 'cyan' as const, label: `জমা ${formatBDT(myEntry.amountPoisha ?? 0)}` };
 
           const incNote = bnExpenseIncludedNote(exp.id, exp.includedNote);
+          const myRefund = computeLiveRefundPreview(exp, activeMemberId);
 
           return (
             <motion.button
@@ -287,6 +289,41 @@ export function JourneyHomePage() {
 
                     <Badge tone={myBadge.tone}>{myBadge.label}</Badge>
                   </div>
+
+                  {/* Side-by-side Refund / Due + exact names for equal ÷4 split */}
+                  {myRefund && (
+                    <div
+                      className={`rounded-2xl border px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+                        myRefund.deltaPoisha > 0
+                          ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-100'
+                          : myRefund.deltaPoisha < 0
+                          ? 'border-rose-400/30 bg-rose-500/10 text-rose-100'
+                          : 'border-white/10 bg-white/[0.03] text-slate-300'
+                      }`}
+                    >
+                      <span className="font-bold">
+                        {myRefund.deltaPoisha > 0
+                          ? `ফেরত পাবে ${formatBDT(myRefund.deltaPoisha, { signed: true })}`
+                          : myRefund.deltaPoisha < 0
+                          ? `দিতে হবে ${formatBDT(Math.abs(myRefund.deltaPoisha))}`
+                          : 'সমান ভাগ পরিশোধ (৳0 বাকি)'}
+                        {myRefund.isPreview && myRefund.deltaPoisha !== 0 && (
+                          <span className="ml-1 text-[10px] font-normal opacity-80">(প্রাক্কলিত)</span>
+                        )}
+                      </span>
+                      {myRefund.counterparties.length > 0 && (
+                        <span className="text-[11px] leading-snug">
+                          {myRefund.deltaPoisha > 0 ? 'নেবে: ' : 'দেবে: '}
+                          {myRefund.counterparties
+                            .map(
+                              (c) =>
+                                `${bnMemberName(c.memberId)} (${formatBDT(c.amountPoisha)})`
+                            )
+                            .join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* 4-member mini live indicator strip */}
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">

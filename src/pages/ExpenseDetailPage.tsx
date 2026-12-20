@@ -16,6 +16,7 @@ import { useTrip } from '../store/TripContext';
 import {
   bdtToPoisha,
   computeExpenseJourneyDetail,
+  computeLiveRefundPreview,
   poishaToBdt
 } from '../lib/finance';
 import { createId, formatBDT, formatRelativeTime } from '../lib/format';
@@ -95,6 +96,12 @@ export function ExpenseDetailPage() {
   const noteBn = bnExpenseIncludedNote(expense.id, expense.includedNote) || bnExpenseNote(expense.id, expense.notes);
   const progressPct = Math.round(((currentIndex + 1) / journeyExpenses.length) * 100);
   const enteredPoisha = myAmountInput.trim() === '' ? null : bdtToPoisha(myAmountInput);
+
+  // Live side-by-side refund/due preview as the user types OR based on saved contribution
+  const myLiveRefund = useMemo(() => {
+    if (!expense) return null;
+    return computeLiveRefundPreview(expense, activeMemberId, enteredPoisha);
+  }, [activeMemberId, enteredPoisha, expense]);
 
   const handleSave = async (overridePoisha?: number) => {
     const val = overridePoisha !== undefined ? overridePoisha : enteredPoisha;
@@ -301,6 +308,86 @@ export function ExpenseDetailPage() {
           />
         </div>
 
+        {/* Live Side-by-Side Refund / Payback & Exact Names Breakdown */}
+        {myLiveRefund && (
+          <div
+            className={`rounded-2xl border p-3.5 space-y-2 ${
+              myLiveRefund.deltaPoisha > 0
+                ? 'border-emerald-400/35 bg-emerald-500/12'
+                : myLiveRefund.deltaPoisha < 0
+                ? 'border-rose-400/35 bg-rose-500/12'
+                : 'border-cyan-400/25 bg-cyan-500/10'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-medium text-slate-200">
+                  {myLiveRefund.deltaPoisha > 0
+                    ? `এক্সট্রা দিয়েছো! তুমি ফেরত পাবে`
+                    : myLiveRefund.deltaPoisha < 0
+                    ? `সমান ভাগের চেয়ে কম দিয়েছো! তোমাকে দিতে হবে`
+                    : `তোমার সমান ৪ ভাগের হিসাব সম্পূর্ণ মিলে গেছে`}
+                </p>
+                <p className="text-[10px] text-slate-300/80">
+                  তোমার জমা {formatBDT(myLiveRefund.paidPoisha)} − সমান ভাগ {formatBDT(myLiveRefund.equalSharePoisha)}
+                </p>
+              </div>
+              <span
+                className={`tabular-nums-bdt text-xl sm:text-2xl font-extrabold ${
+                  myLiveRefund.deltaPoisha > 0
+                    ? 'text-emerald-300'
+                    : myLiveRefund.deltaPoisha < 0
+                    ? 'text-rose-300'
+                    : 'text-cyan-200'
+                }`}
+              >
+                {myLiveRefund.deltaPoisha === 0
+                  ? '৳0'
+                  : formatBDT(myLiveRefund.deltaPoisha, { signed: true })}
+              </span>
+            </div>
+
+            {myLiveRefund.counterparties.length > 0 && (
+              <div className="pt-2 border-t border-white/10 space-y-1.5">
+                <p className="text-[11px] font-semibold text-white">
+                  {myLiveRefund.deltaPoisha > 0
+                    ? 'সমান ৪ ভাগ করতে যাদের কাছ থেকে টাকা নেবে:'
+                    : 'সমান ৪ ভাগ করতে যাকে টাকা দেবে:'}{' '}
+                  {myLiveRefund.isPreview && (
+                    <span className="text-[10px] font-normal text-amber-200">
+                      (প্রাক্কলিত — ৪ জনের জমা শেষ হলে চূড়ান্ত হবে)
+                    </span>
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {myLiveRefund.counterparties.map((c) => {
+                    const cm = getMember(c.memberId);
+                    return (
+                      <div
+                        key={c.memberId}
+                        className="inline-flex items-center gap-2 rounded-xl bg-black/30 border border-white/12 pl-1.5 pr-3 py-1.5 text-xs"
+                      >
+                        <Avatar member={cm} size="xs" />
+                        <span className="font-bold text-white">{bnMemberName(c.memberId, cm.name)}</span>
+                        <span
+                          className={`tabular-nums-bdt font-extrabold ${
+                            myLiveRefund.deltaPoisha > 0 ? 'text-emerald-300' : 'text-rose-300'
+                          }`}
+                        >
+                          {formatBDT(c.amountPoisha)}
+                        </span>
+                        {c.memberStatus === 'waiting' && (
+                          <span className="text-[10px] text-amber-300">(জমা বাকি)</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Quick Tap Amount Helpers */}
         <div className="flex flex-wrap gap-2">
           <button
@@ -473,19 +560,34 @@ export function ExpenseDetailPage() {
                         {formatBDT(entry.amountPoisha ?? 0)}
                       </p>
                     )}
-                    {detail.isFinalized && entry.balancePoisha !== null && (
-                      <p
-                        className={`tabular-nums-bdt text-xs font-bold ${
-                          entry.balancePoisha > 0
-                            ? 'text-emerald-400'
-                            : entry.balancePoisha < 0
-                            ? 'text-rose-400'
-                            : 'text-slate-400'
-                        }`}
-                      >
-                        {formatBDT(entry.balancePoisha, { signed: true })}
-                      </p>
-                    )}
+                    {(() => {
+                      if (isWaiting) return null;
+                      const diff = (entry.amountPoisha ?? 0) - entry.equalSharePoisha;
+                      const preview = computeLiveRefundPreview(expense, m.id);
+                      return (
+                        <div className="space-y-0.5 mt-0.5">
+                          <p
+                            className={`tabular-nums-bdt text-[11px] font-bold ${
+                              diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-rose-400' : 'text-slate-400'
+                            }`}
+                          >
+                            {diff > 0
+                              ? `ফেরত পাবে +${formatBDT(diff)}`
+                              : diff < 0
+                              ? `দেবে ${formatBDT(Math.abs(diff))}`
+                              : 'সমান (৳0)'}
+                          </p>
+                          {preview && preview.counterparties.length > 0 && (
+                            <p className="text-[10px] text-slate-300 max-w-[180px] ml-auto leading-tight">
+                              {diff > 0 ? 'নেবে: ' : 'দেবে: '}
+                              {preview.counterparties
+                                .map((c) => `${bnMemberName(c.memberId)} ${formatBDT(c.amountPoisha)}`)
+                                .join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
