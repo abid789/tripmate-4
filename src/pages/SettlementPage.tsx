@@ -98,7 +98,22 @@ export function SettlementPage() {
     });
   };
 
-  const paidAwaitingConfirm = state.settlements.filter((s) => s.status === 'paid');
+  const disputeTransfer = async (record: SettlementRecord) => {
+    const now = new Date().toISOString();
+    await upsertSettlement(
+      {
+        ...record,
+        status: 'disputed',
+        updatedAt: now
+      },
+      `${bnMemberName(record.payerId)} → ${bnMemberName(record.receiverId)} লেনদেনে আপত্তি জানানো হয়েছে`
+    );
+  };
+
+  const paidAwaitingConfirm = state.settlements.filter(
+    (s) => s.status === 'paid' || s.status === 'awaiting_confirmation'
+  );
+  const disputedSettlements = state.settlements.filter((s) => s.status === 'disputed');
   const confirmedSettlements = state.settlements.filter((s) => s.status === 'confirmed');
 
   return (
@@ -312,27 +327,55 @@ export function SettlementPage() {
           {paidAwaitingConfirm.length === 0 ? (
             <p className="text-xs text-slate-400 py-4">কোনো লেনদেন অপেক্ষায় নেই।</p>
           ) : (
-            paidAwaitingConfirm.map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5">
-                <div>
-                  <p className="text-sm font-bold text-white">
-                    {bnMemberName(s.payerId)} → {bnMemberName(s.receiverId)}
-                  </p>
-                  <p className="text-[11px] text-amber-200/80">
-                    পরিশোধিত {formatRelativeTime(s.markedPaidAt ?? s.updatedAt)} · প্রাপ্তি নিশ্চিত করুন
-                  </p>
+            paidAwaitingConfirm.map((s) => {
+              const isReceiver = activeMemberId === s.receiverId;
+              return (
+                <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5">
+                  <div>
+                    <p className="text-sm font-bold text-white">
+                      {bnMemberName(s.payerId)} → {bnMemberName(s.receiverId)}
+                    </p>
+                    <p className="text-[11px] text-amber-200/80">
+                      পেমেন্ট রিপোর্ট করা হয়েছে {formatRelativeTime(s.markedPaidAt ?? s.updatedAt)} · শুধু প্রাপক ({bnMemberName(s.receiverId)}) নিশ্চিত করতে পারবেন
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="tabular-nums-bdt text-sm font-bold text-white">{formatBDT(s.amountPoisha)}</span>
+                    <button
+                      onClick={() => disputeTransfer(s)}
+                      className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 cursor-pointer"
+                    >
+                      আপত্তি
+                    </button>
+                    <button
+                      onClick={() => confirmTransferReceived(s)}
+                      disabled={!isReceiver && activeMemberId !== 'abid'}
+                      className="rounded-xl bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950 cursor-pointer disabled:opacity-40"
+                    >
+                      প্রাপ্তি নিশ্চিত
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="tabular-nums-bdt text-sm font-bold text-white">{formatBDT(s.amountPoisha)}</span>
+              );
+            })
+          )}
+          {disputedSettlements.length > 0 && (
+            <div className="pt-2 border-t border-white/10 space-y-2">
+              <p className="text-xs font-bold text-rose-300">আপত্তি / যাচাই প্রয়োজন ({disputedSettlements.length})</p>
+              {disputedSettlements.map((s) => (
+                <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-xs">
+                  <span className="text-rose-100 font-semibold">
+                    {bnMemberName(s.payerId)} → {bnMemberName(s.receiverId)} ({formatBDT(s.amountPoisha)})
+                  </span>
                   <button
                     onClick={() => confirmTransferReceived(s)}
-                    className="rounded-xl bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950 cursor-pointer"
+                    className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 cursor-pointer"
                   >
-                    নিশ্চিত
+                    মীমাংসা ও নিশ্চিত
                   </button>
                 </div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
 

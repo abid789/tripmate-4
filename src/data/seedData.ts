@@ -1068,6 +1068,10 @@ export function createInitialTripState(
     auditLog: [],
     notes: INITIAL_NOTES,
     checklist: INITIAL_CHECKLIST,
-    gallery: INITIAL_GALLERY
+    gallery: INITIAL_GALLERY,
+    attachments: [],
+    polls: [],
+    locations: [],
+    notifications: []
   };
 }

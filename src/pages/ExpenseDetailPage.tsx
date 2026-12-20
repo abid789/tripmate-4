@@ -31,6 +31,8 @@ import {
 } from '../lib/i18nBn';
 import type { MemberId, SettlementRecord, SuggestedTransfer } from '../types/tripmate';
 import { TravelIconBadge } from '../components/TravelIconBadge';
+import { ExpenseBreakdownAnimator } from '../components/ExpenseBreakdownAnimator';
+import { ReceiptAttachmentPanel } from '../components/ReceiptAttachmentPanel';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 
@@ -447,6 +449,10 @@ export function ExpenseDetailPage() {
       </section>
 
       {/* Live 4-Member Contribution Status */}
+      <ExpenseBreakdownAnimator detail={detail} members={state.members} />
+
+      <ReceiptAttachmentPanel expenseId={expense.id} />
+
       <section className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

@@ -19,6 +19,8 @@ import { ActivityFeedPage } from './pages/ActivityFeedPage';
 import { NotesPage } from './pages/NotesPage';
 import { ChecklistPage } from './pages/ChecklistPage';
 import { GalleryPage } from './pages/GalleryPage';
+import { PollsPage } from './pages/PollsPage';
+import { WeatherPage } from './pages/WeatherPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 function AppRouter() {
@@ -84,6 +86,12 @@ function AppRouter() {
       break;
     case 'gallery':
       view = <GalleryPage />;
+      break;
+    case 'polls':
+      view = <PollsPage />;
+      break;
+    case 'weather':
+      view = <WeatherPage />;
       break;
     case 'settings':
       view = <SettingsPage />;

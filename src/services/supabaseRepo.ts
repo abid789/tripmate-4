@@ -2,15 +2,19 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getSupabaseClient } from './supabase';
 import type {
   ActivityItem,
+  AppNotification,
   AuditEntry,
   ChecklistItem,
   Expense,
+  ExpenseAttachment,
   GalleryPhoto,
+  GroupPoll,
   ItineraryEvent,
   Member,
   MemberId,
   QueuedOperation,
   SettlementRecord,
+  SharedLocation,
   SharedNote,
   TripRoom,
   TripState
@@ -25,7 +29,11 @@ type EntityType =
   | 'note'
   | 'checklist'
   | 'gallery'
-  | 'member';
+  | 'member'
+  | 'poll'
+  | 'attachment'
+  | 'location'
+  | 'notification';
 
 interface EntityRow {
   trip_id: string;
@@ -221,7 +229,11 @@ export async function fetchSupabaseTripState(tripId: string): Promise<Partial<Tr
     auditLog: [],
     notes: [],
     checklist: [],
-    gallery: []
+    gallery: [],
+    attachments: [],
+    polls: [],
+    locations: [],
+    notifications: []
   };
 
   for (const r of (rows ?? []) as Array<{ entity_type: EntityType; payload: unknown }>) {
@@ -235,6 +247,10 @@ export async function fetchSupabaseTripState(tripId: string): Promise<Partial<Tr
       case 'note': result.notes!.push(r.payload as SharedNote); break;
       case 'checklist': result.checklist!.push(r.payload as ChecklistItem); break;
       case 'gallery': result.gallery!.push(r.payload as GalleryPhoto); break;
+      case 'attachment': result.attachments!.push(r.payload as ExpenseAttachment); break;
+      case 'poll': result.polls!.push(r.payload as GroupPoll); break;
+      case 'location': result.locations!.push(r.payload as SharedLocation); break;
+      case 'notification': result.notifications!.push(r.payload as AppNotification); break;
     }
   }
 
@@ -243,6 +259,8 @@ export async function fetchSupabaseTripState(tripId: string): Promise<Partial<Tr
   result.notes!.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
   result.gallery!.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   result.itinerary!.sort((a, b) => a.dayNumber - b.dayNumber || a.startTime.localeCompare(b.startTime));
+  result.polls!.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  result.notifications!.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return result;
 }
@@ -385,6 +403,35 @@ export async function executeSupabaseOperation(
     case 'delete_photo':
       await deleteEntity('gallery', (op.payload as { id: string }).id);
       break;
+    case 'upsert_attachment': {
+      const att = op.payload as ExpenseAttachment;
+      await upsertEntity('attachment', att.id, att);
+      break;
+    }
+    case 'delete_attachment':
+      await deleteEntity('attachment', (op.payload as { id: string }).id);
+      break;
+    case 'upsert_poll': {
+      const poll = op.payload as GroupPoll;
+      await upsertEntity('poll', poll.id, poll);
+      break;
+    }
+    case 'delete_poll':
+      await deleteEntity('poll', (op.payload as { id: string }).id);
+      break;
+    case 'upsert_location': {
+      const loc = op.payload as SharedLocation;
+      await upsertEntity('location', loc.id, loc);
+      break;
+    }
+    case 'delete_location':
+      await deleteEntity('location', (op.payload as { id: string }).id);
+      break;
+    case 'upsert_notification': {
+      const notif = op.payload as AppNotification;
+      await upsertEntity('notification', notif.id, notif);
+      break;
+    }
     case 'add_activity': {
       const act = op.payload as ActivityItem;
       await upsertEntity('activity', act.id, act);

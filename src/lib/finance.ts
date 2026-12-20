@@ -10,6 +10,7 @@ import {
   MemberExpenseEntry,
   MemberId,
   SettlementRecord,
+  SmartChecklistStatus,
   SuggestedTransfer
 } from '../types/tripmate';
 
@@ -664,4 +665,49 @@ export function computeLiveRefundPreview(
     isFinalized: false,
     counterparties
   };
+}
+
+/** Map expense journey detail to the 6 Smart Expense Checklist states (Feature 1). */
+export function getSmartChecklistStatus(detail: ExpenseJourneyDetail): SmartChecklistStatus {
+  if (detail.isFinalized) return 'completed';
+  if (detail.isOverpaid || (detail.isAllSubmitted && detail.isUnderpaid)) {
+    return 'needs_verification';
+  }
+  if (detail.isAllSubmitted) return 'all_submitted';
+  if (detail.submittedCount > 0) return 'partially_submitted';
+  return 'not_started';
+}
+
+export interface WhosNextItem {
+  expenseId: string;
+  orderNumber: number;
+  expenseTitle: string;
+  waitingMemberIds: MemberId[];
+  submittedCount: number;
+  updatedAt: string;
+  overallStatus: ExpenseJourneyStatus;
+}
+
+/** Identify pending expenses and which members have NOT submitted yet (Feature 3). */
+export function getWhosNextQueue(expenses: Expense[]): WhosNextItem[] {
+  const ordered = sortExpensesChronologically(expenses.filter((e) => e.isShared));
+  const queue: WhosNextItem[] = [];
+  ordered.forEach((exp, idx) => {
+    const detail = computeExpenseJourneyDetail(exp, idx + 1);
+    const waitingMemberIds = detail.memberEntries
+      .filter((e) => e.status === 'waiting')
+      .map((e) => e.memberId);
+    if (waitingMemberIds.length > 0 || !detail.isFinalized) {
+      queue.push({
+        expenseId: exp.id,
+        orderNumber: idx + 1,
+        expenseTitle: exp.title,
+        waitingMemberIds,
+        submittedCount: detail.submittedCount,
+        updatedAt: exp.updatedAt || exp.createdAt,
+        overallStatus: detail.overallStatus
+      });
+    }
+  });
+  return queue;
 }

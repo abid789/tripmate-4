@@ -16,7 +16,17 @@ export type PageId =
   | 'notes'
   | 'checklist'
   | 'gallery'
+  | 'polls'
+  | 'weather'
   | 'settings';
+
+export type SmartChecklistStatus =
+  | 'not_started'
+  | 'waiting'
+  | 'partially_submitted'
+  | 'all_submitted'
+  | 'needs_verification'
+  | 'completed';
 
 export type MemberContributionStatus = 'waiting' | 'submitted' | 'updated' | 'verified';
 
@@ -73,7 +83,14 @@ export type PaymentMethod = 'Cash' | 'bKash' | 'Nagad' | 'Card' | 'Bank' | 'Othe
 
 export type SyncState = 'local' | 'pending' | 'synced' | 'failed';
 
-export type SettlementStatus = 'pending' | 'paid' | 'confirmed';
+export type SettlementStatus =
+  | 'suggested'
+  | 'awaiting_payment'
+  | 'pending'
+  | 'paid'
+  | 'awaiting_confirmation'
+  | 'confirmed'
+  | 'disputed';
 
 export interface Member {
   id: MemberId;
@@ -256,8 +273,75 @@ export interface GalleryPhoto {
   dayNumber: number;
   location: string;
   url: string;
+  mediaType?: 'image' | 'video';
+  reactions?: Partial<Record<MemberId, string>>; // one emoji reaction per member
   uploadedBy: MemberId;
   isBundled?: boolean;
+  createdAt: string;
+}
+
+export interface ExpenseAttachment {
+  id: string;
+  tripId: string;
+  expenseId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string; // compressed image/PDF data URL within free-tier quota
+  docType: 'receipt' | 'ticket' | 'hotel' | 'other';
+  ocrSummary?: {
+    merchant?: string;
+    amountText?: string;
+    dateText?: string;
+    receiptNumber?: string;
+    verifiedBy?: MemberId;
+    verifiedAt?: string;
+  };
+  uploadedBy: MemberId;
+  createdAt: string;
+}
+
+export interface PollOption {
+  id: string;
+  label: string;
+}
+
+export interface GroupPoll {
+  id: string;
+  tripId: string;
+  title: string;
+  category: 'general' | 'food' | 'sightseeing' | 'activity' | 'expense_approval';
+  options: PollOption[];
+  votes: Partial<Record<MemberId, string>>; // strict one vote per member: memberId -> optionId
+  deadline?: string;
+  linkedExpenseId?: string;
+  approvalStatus?: 'open' | 'approved' | 'rejected';
+  closed?: boolean;
+  createdBy: MemberId;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SharedLocation {
+  id: string; // matches memberId (one active live point per member — NO history stored!)
+  tripId: string;
+  memberId: MemberId;
+  lat: number;
+  lng: number;
+  accuracyMeters?: number;
+  status: 'active' | 'paused';
+  updatedAt: string;
+}
+
+export interface AppNotification {
+  id: string;
+  tripId: string;
+  title: string;
+  body: string;
+  targetPage: PageId;
+  targetExpenseId?: string;
+  createdBy: MemberId;
+  readBy: MemberId[];
   createdAt: string;
 }
 
@@ -299,6 +383,13 @@ export interface QueuedOperation {
     | 'delete_checklist'
     | 'upsert_photo'
     | 'delete_photo'
+    | 'upsert_attachment'
+    | 'delete_attachment'
+    | 'upsert_poll'
+    | 'delete_poll'
+    | 'upsert_location'
+    | 'delete_location'
+    | 'upsert_notification'
     | 'add_activity'
     | 'add_audit';
   payload: unknown;
@@ -356,4 +447,8 @@ export interface TripState {
   notes: SharedNote[];
   checklist: ChecklistItem[];
   gallery: GalleryPhoto[];
+  attachments: ExpenseAttachment[];
+  polls: GroupPoll[];
+  locations: SharedLocation[];
+  notifications: AppNotification[];
 }

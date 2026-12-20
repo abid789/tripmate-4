@@ -28,7 +28,11 @@ CREATE TABLE IF NOT EXISTS public.tm4_trip_memberships (
 CREATE TABLE IF NOT EXISTS public.tm4_entities (
   trip_id TEXT NOT NULL REFERENCES public.tm4_trips(id) ON DELETE CASCADE,
   entity_type TEXT NOT NULL CHECK (
-    entity_type IN ('expense', 'settlement', 'itinerary', 'activity', 'audit', 'note', 'checklist', 'gallery', 'member')
+    entity_type IN (
+      'expense', 'settlement', 'itinerary', 'activity', 'audit',
+      'note', 'checklist', 'gallery', 'member',
+      'poll', 'attachment', 'location', 'notification'
+    )
   ),
   entity_id TEXT NOT NULL,
   payload JSONB NOT NULL,

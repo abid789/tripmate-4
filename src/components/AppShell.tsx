@@ -3,10 +3,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
   ArrowLeftRight,
+  Bell,
   CalendarDays,
   CheckSquare,
   Cloud,
   CloudOff,
+  CloudSun,
   Compass,
   Grid,
   Home,
@@ -19,6 +21,7 @@ import {
   Settings,
   StickyNote,
   Users,
+  Vote,
   WifiOff,
   X,
   LogIn
@@ -38,23 +41,25 @@ interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'home', label: 'খরচের যাত্রা', shortLabel: 'যাত্রা', icon: Compass, group: 'primary' },
-  { id: 'progress', label: 'দলের অগ্রগতি', shortLabel: 'অগ্রগতি', icon: Users, group: 'primary' },
-  { id: 'settlement', label: 'হিসাব নিষ্পত্তি', shortLabel: 'হিসাব', icon: ArrowLeftRight, group: 'primary' },
-  { id: 'map', label: 'রুট ম্যাপ', shortLabel: 'ম্যাপ', icon: MapPin, group: 'primary' },
-  { id: 'itinerary', label: 'ভ্রমণসূচি', shortLabel: 'সূচি', icon: CalendarDays, group: 'plan' },
+  { id: 'home', label: 'আমার খরচ', shortLabel: 'আমার খরচ', icon: Compass, group: 'primary' },
+  { id: 'progress', label: 'দলের খরচ', shortLabel: 'দলের খরচ', icon: Users, group: 'primary' },
+  { id: 'itinerary', label: 'ভ্রমণ পরিকল্পনা', shortLabel: 'পরিকল্পনা', icon: CalendarDays, group: 'primary' },
+  { id: 'settlement', label: 'চূড়ান্ত হিসাব', shortLabel: 'হিসাব', icon: ArrowLeftRight, group: 'primary' },
+  { id: 'map', label: 'রুট ম্যাপ ও লোকেশন', shortLabel: 'ম্যাপ', icon: MapPin, group: 'plan' },
+  { id: 'polls', label: 'ভোট ও পোল', shortLabel: 'পোল', icon: Vote, group: 'plan' },
+  { id: 'weather', label: 'আবহাওয়া', shortLabel: 'আবহাওয়া', icon: CloudSun, group: 'plan' },
+  { id: 'gallery', label: 'ছবি ও ভিডিও', shortLabel: 'গ্যালারি', icon: Image, group: 'plan' },
+  { id: 'activity', label: 'লাইভ কার্যক্রম', shortLabel: 'কার্যক্রম', icon: Activity, group: 'plan' },
   { id: 'expenses', label: 'সব খরচের খাতা', shortLabel: 'খাতা', icon: Receipt, group: 'finance' },
   { id: 'members', label: 'সদস্যদের প্রোফাইল', shortLabel: 'সদস্য', icon: Home, group: 'finance' },
   { id: 'budget', label: 'বাজেট', shortLabel: 'বাজেট', icon: PieChart, group: 'finance' },
-  { id: 'activity', label: 'কার্যক্রম', shortLabel: 'কার্যক্রম', icon: Activity, group: 'plan' },
   { id: 'notes', label: 'শেয়ার্ড নোট', shortLabel: 'নোট', icon: StickyNote, group: 'plan' },
   { id: 'checklist', label: 'প্যাকিং তালিকা', shortLabel: 'তালিকা', icon: CheckSquare, group: 'plan' },
-  { id: 'gallery', label: 'ছবি গ্যালারি', shortLabel: 'গ্যালারি', icon: Image, group: 'plan' },
   { id: 'join', label: 'রুম ও সিঙ্ক', shortLabel: 'রুম', icon: LogIn, group: 'room' },
   { id: 'settings', label: 'সেটিংস', shortLabel: 'সেটিংস', icon: Settings, group: 'room' }
 ];
 
-const MOBILE_PRIMARY: PageId[] = ['home', 'progress', 'settlement', 'map'];
+const MOBILE_PRIMARY: PageId[] = ['home', 'progress', 'itinerary', 'settlement'];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
@@ -70,11 +75,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     lastSyncedAt,
     pendingQueue,
     isSyncing,
-    retrySyncQueue
+    retrySyncQueue,
+    openExpenseDetail,
+    markAllNotificationsRead
   } = useTrip();
 
   const [moreOpen, setMoreOpen] = useState(false);
   const [memberMenuOpen, setMemberMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifications = state.notifications ?? [];
+  const unreadCount = notifications.filter((n) => !n.readBy.includes(activeMemberId)).length;
 
   const navigate = (id: PageId) => {
     setActivePage(id);
@@ -269,6 +279,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {/* Notifications Bell */}
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setNotifOpen((v) => !v);
+                    if (!notifOpen) void markAllNotificationsRead();
+                  }}
+                  className="relative rounded-full border border-white/12 bg-white/[0.05] hover:bg-white/[0.1] p-2 text-slate-200 cursor-pointer"
+                  aria-label="নোটিফিকেশন"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 text-[9px] font-bold text-white flex items-center justify-center">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+                <AnimatePresence>
+                  {notifOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 8 }}
+                      className="absolute right-0 mt-2 w-72 glass-card rounded-2xl border border-white/15 p-3 shadow-2xl z-50 space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-bold text-white">রিমাইন্ডার ও নোটিফিকেশন</p>
+                        <button onClick={() => setNotifOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      {notifications.length === 0 ? (
+                        <p className="text-[11px] text-slate-400 py-3 text-center">কোনো নতুন রিমাইন্ডার নেই।</p>
+                      ) : (
+                        <div className="max-h-64 overflow-y-auto space-y-1.5">
+                          {notifications.slice(0, 8).map((n) => (
+                            <button
+                              key={n.id}
+                              onClick={() => {
+                                setNotifOpen(false);
+                                if (n.targetExpenseId) openExpenseDetail(n.targetExpenseId);
+                                else navigate(n.targetPage);
+                              }}
+                              className="w-full text-left rounded-xl bg-white/[0.04] hover:bg-white/[0.09] p-2.5 text-[11px] cursor-pointer"
+                            >
+                              <p className="font-bold text-cyan-200">{n.title}</p>
+                              <p className="text-slate-300 mt-0.5">{n.body}</p>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
               {/* Sync status badge */}
               <button
                 onClick={() => navigate('settings')}

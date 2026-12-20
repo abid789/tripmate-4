@@ -20,13 +20,18 @@ const ENTITY_LABEL: Record<ActivityItem['entityType'], string> = {
 
 export function ActivityFeedPage() {
   const { state, getMember, setActivePage } = useTrip();
-  const [typeFilter, setTypeFilter] = useState<ActivityItem['entityType'] | 'all'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'contribution' | 'settlement' | 'itinerary' | 'group'>('all');
   const [memberFilter, setMemberFilter] = useState<MemberId | 'all'>('all');
 
   const items = useMemo(() => {
     return state.activities.filter((a) => {
-      if (typeFilter !== 'all' && a.entityType !== typeFilter) return false;
       if (memberFilter !== 'all' && a.memberId !== memberFilter) return false;
+      if (typeFilter === 'expense') return a.entityType === 'expense';
+      if (typeFilter === 'contribution')
+        return a.entityType === 'expense' && (a.action.includes('জমা') || a.action.includes('submitted') || a.action.includes('updated') || a.action.includes('আপডেট'));
+      if (typeFilter === 'settlement') return a.entityType === 'settlement';
+      if (typeFilter === 'itinerary') return a.entityType === 'itinerary';
+      if (typeFilter === 'group') return ['trip', 'note', 'checklist', 'gallery', 'member'].includes(a.entityType);
       return true;
     });
   }, [memberFilter, state.activities, typeFilter]);
@@ -57,14 +62,15 @@ export function ActivityFeedPage() {
           <Filter className="h-3.5 w-3.5 text-slate-500" />
           <select
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as ActivityItem['entityType'] | 'all')}
+            onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}
             className="rounded-lg bg-[#0D1526] border border-white/12 px-2.5 py-1.5 text-xs text-slate-200"
           >
             <option value="all">সব কার্যক্রম</option>
             <option value="expense">খরচ</option>
+            <option value="contribution">জমা (Contributions)</option>
             <option value="settlement">নিষ্পত্তি</option>
             <option value="itinerary">ভ্রমণসূচি</option>
-            <option value="trip">ট্রিপ রুম</option>
+            <option value="group">দলের আপডেট</option>
           </select>
           <select
             value={memberFilter}

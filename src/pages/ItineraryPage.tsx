@@ -93,6 +93,11 @@ export function ItineraryPage() {
 
   const daysToShow = activeDay === 'all' ? [1, 2, 3, 4, 5] : [activeDay];
 
+  // Live "Current Journey Step" indicator (Feature 8)
+  const todayDayOfMonth = new Date().getDate();
+  const currentTourDay =
+    todayDayOfMonth >= 21 && todayDayOfMonth <= 25 ? todayDayOfMonth - 20 : 1;
+
   const groupedEvents = useMemo(() => {
     const map: Record<number, ItineraryEvent[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
     for (const evt of state.itinerary) {
@@ -167,7 +172,10 @@ export function ItineraryPage() {
                 <div className="relative p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Badge tone="cyan">DAY {day}</Badge>
+                      <Badge tone="cyan">দিন {day}</Badge>
+                      {day === currentTourDay && (
+                        <Badge tone="emerald">বর্তমান যাত্রার ধাপ</Badge>
+                      )}
                       <span className="text-xs font-medium text-slate-200">
                         {formatShortTourDate(state.trip.tourYear, state.trip.tourMonth, day)}
                       </span>

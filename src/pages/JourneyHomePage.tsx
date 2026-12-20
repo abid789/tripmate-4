@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
+  Bell,
+  CalendarDays,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -14,9 +16,11 @@ import { useTrip } from '../store/TripContext';
 import {
   computeExpenseJourneyDetail,
   computeLiveRefundPreview,
-  computeMemberSubmissionProgress
+  computeMemberSubmissionProgress,
+  getSmartChecklistStatus,
+  getWhosNextQueue
 } from '../lib/finance';
-import { formatBDT, MONTH_NAMES } from '../lib/format';
+import { formatBDT, formatRelativeTime, MONTH_NAMES } from '../lib/format';
 import {
   bnDayOrdinal,
   bnExpenseIncludedNote,
@@ -37,6 +41,7 @@ export function JourneyHomePage() {
     activeMemberId,
     openExpenseDetail,
     openAddExpenseModal,
+    sendReminderNotification,
     setActivePage,
     getMember
   } = useTrip();
@@ -62,6 +67,11 @@ export function JourneyHomePage() {
   ) ?? details.find(({ detail }) => !detail.isFinalized) ?? details[0];
 
   const verifiedCount = details.filter(({ detail }) => detail.isFinalized).length;
+  const whosNextQueue = useMemo(() => getWhosNextQueue(journeyExpenses), [journeyExpenses]);
+  const nextWho = whosNextQueue[0] ?? null;
+  const nextItinerary = state.itinerary[0] ?? null;
+  const pendingSettlementCount = summary.remainingSuggestedTransfers.length;
+  const latestActivity = state.activities[0] ?? null;
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
@@ -146,30 +156,128 @@ export function JourneyHomePage() {
           </div>
         )}
 
-        {/* Quick Trip Totals Strip */}
-        <div className="grid grid-cols-3 gap-2.5 pt-1">
+        {/* Quick Trip Totals Strip (Integrated Dashboard KPIs) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 text-center">
-            <p className="text-[10px] text-slate-400 font-semibold">পরিকল্পিত মোট</p>
-            <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-white mt-0.5">
+            <p className="text-[10px] text-slate-400 font-semibold">মোট বাজেট</p>
+            <p className="tabular-nums-bdt text-sm sm:text-base font-bold text-white mt-0.5">
               {formatBDT(summary.totalPlannedPoisha)}
             </p>
           </div>
           <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 text-center">
-            <p className="text-[10px] text-slate-400 font-semibold">জনপ্রতি বাজেট</p>
-            <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-cyan-300 mt-0.5">
-              {formatBDT(summary.plannedPerPersonPoisha)}
+            <p className="text-[10px] text-slate-400 font-semibold">নিশ্চিত খরচ</p>
+            <p className="tabular-nums-bdt text-sm sm:text-base font-bold text-cyan-300 mt-0.5">
+              {formatBDT(summary.totalConfirmedSharedPoisha)}
             </p>
           </div>
           <button
             onClick={() => setActivePage('settlement')}
             className="rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] p-3 text-center cursor-pointer transition"
           >
-            <p className="text-[10px] text-slate-400 font-semibold">যাচাইকৃত</p>
-            <p className="tabular-nums-bdt text-base sm:text-lg font-bold text-emerald-300 mt-0.5">
+            <p className="text-[10px] text-slate-400 font-semibold">বাকি নিষ্পত্তি</p>
+            <p className="tabular-nums-bdt text-sm sm:text-base font-bold text-amber-300 mt-0.5">
+              {pendingSettlementCount}টি লেনদেন
+            </p>
+          </button>
+          <button
+            onClick={() => setActivePage('progress')}
+            className="rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] p-3 text-center cursor-pointer transition"
+          >
+            <p className="text-[10px] text-slate-400 font-semibold">সম্পন্ন খরচ</p>
+            <p className="tabular-nums-bdt text-sm sm:text-base font-bold text-emerald-300 mt-0.5">
               {verifiedCount}/{journeyExpenses.length}
             </p>
           </button>
         </div>
+      </section>
+
+      {/* Compact Integrated Strip: Who's Next + Next Itinerary + Recent Activity */}
+      <section className="grid sm:grid-cols-3 gap-3">
+        {/* Who's Next */}
+        <div className="glass-card rounded-2xl p-3.5 border border-amber-400/20 flex flex-col justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-bold text-amber-300 flex items-center gap-1">
+              <Bell className="h-3 w-3" /> এখন কার পালা?
+            </p>
+            {nextWho && nextWho.waitingMemberIds.length > 0 ? (
+              <>
+                <p className="mt-1 text-xs font-bold text-white leading-snug">
+                  {bnMemberName(nextWho.waitingMemberIds[0])}-এর জমা বাকি
+                </p>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {bnExpenseTitle(nextWho.expenseId, nextWho.expenseTitle)} · {formatRelativeTime(nextWho.updatedAt)}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-xs font-semibold text-emerald-300">সবার জমা সম্পন্ন!</p>
+            )}
+          </div>
+          {nextWho && nextWho.waitingMemberIds.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => openExpenseDetail(nextWho.expenseId)}
+                className="flex-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 py-1 text-[11px] font-semibold text-amber-100 cursor-pointer"
+              >
+                খরচ খুলুন
+              </button>
+              <button
+                onClick={() =>
+                  sendReminderNotification(
+                    nextWho.waitingMemberIds[0],
+                    nextWho.expenseId,
+                    bnExpenseTitle(nextWho.expenseId, nextWho.expenseTitle)
+                  )
+                }
+                className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-slate-200 hover:bg-white/10 cursor-pointer"
+                title="রিমাইন্ডার পাঠান"
+              >
+                <Bell className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Next Itinerary Event */}
+        <button
+          onClick={() => setActivePage('itinerary')}
+          className="glass-card glass-card-hover rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2 cursor-pointer"
+        >
+          <div>
+            <p className="text-[10px] font-bold text-cyan-300 flex items-center gap-1">
+              <CalendarDays className="h-3 w-3" /> পরবর্তী ভ্রমণ ধাপ
+            </p>
+            <p className="mt-1 text-xs font-bold text-white leading-snug line-clamp-2">
+              {nextItinerary?.title ?? 'দিন ১: ঢাকা → মেরিনজা ভ্যালি'}
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              দিন {nextItinerary?.dayNumber ?? 1} · {nextItinerary?.startTime ?? '22:00'}
+            </p>
+          </div>
+          <span className="text-[11px] text-cyan-300 font-semibold">টাইমলাইন দেখুন →</span>
+        </button>
+
+        {/* Recent Activity */}
+        <button
+          onClick={() => setActivePage('activity')}
+          className="glass-card glass-card-hover rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2 cursor-pointer"
+        >
+          <div>
+            <p className="text-[10px] font-bold text-violet-300">সাম্প্রতিক কার্যক্রম</p>
+            {latestActivity ? (
+              <>
+                <p className="mt-1 text-xs font-bold text-white leading-snug line-clamp-2">
+                  {bnMemberName(latestActivity.memberId)} · {latestActivity.action}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  {formatRelativeTime(latestActivity.timestamp)}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-xs text-slate-400">এখনো কোনো আপডেট নেই</p>
+            )}
+          </div>
+          <span className="text-[11px] text-violet-300 font-semibold">সব কার্যক্রম →</span>
+        </button>
       </section>
 
       {/* Section Title */}
@@ -211,6 +319,17 @@ export function JourneyHomePage() {
 
           const incNote = bnExpenseIncludedNote(exp.id, exp.includedNote);
           const myRefund = computeLiveRefundPreview(exp, activeMemberId);
+          const checklistStatus = getSmartChecklistStatus(detail);
+          const checklistBadge =
+            checklistStatus === 'completed'
+              ? { tone: 'emerald' as const, label: 'সম্পন্ন' }
+              : checklistStatus === 'needs_verification'
+              ? { tone: 'rose' as const, label: 'যাচাই প্রয়োজন' }
+              : checklistStatus === 'all_submitted'
+              ? { tone: 'blue' as const, label: 'সবার জমা সম্পন্ন' }
+              : checklistStatus === 'partially_submitted'
+              ? { tone: 'cyan' as const, label: `আংশিক জমা (${detail.submittedCount}/4)` }
+              : { tone: 'slate' as const, label: 'শুরু হয়নি' };
 
           return (
             <motion.button
@@ -245,21 +364,16 @@ export function JourneyHomePage() {
                         <span className="text-[11px] font-semibold text-cyan-300">
                           দিন {exp.dayNumber} · {bnDayOrdinal(20 + exp.dayNumber)}
                         </span>
-                        {isVerified && (
-                          <Badge tone="emerald">
-                            <CheckCircle2 className="h-3 w-3" /> সম্পন্ন
-                          </Badge>
-                        )}
-                        {isAttention && (
-                          <Badge tone="rose">
-                            <AlertTriangle className="h-3 w-3" /> মনোযোগ প্রয়োজন
-                          </Badge>
-                        )}
-                        {!isVerified && !isAttention && (
-                          <Badge tone="slate">
-                            <Clock className="h-3 w-3" /> {detail.submittedCount}/4 জমা
-                          </Badge>
-                        )}
+                        <Badge tone={checklistBadge.tone}>
+                          {checklistStatus === 'completed' ? (
+                            <CheckCircle2 className="h-3 w-3" />
+                          ) : checklistStatus === 'needs_verification' ? (
+                            <AlertTriangle className="h-3 w-3" />
+                          ) : (
+                            <Clock className="h-3 w-3" />
+                          )}
+                          {checklistBadge.label}
+                        </Badge>
                       </div>
                       <h4 className="mt-1 font-display text-base sm:text-lg font-bold text-white leading-snug">
                         {bnExpenseTitle(exp.id, exp.title)}

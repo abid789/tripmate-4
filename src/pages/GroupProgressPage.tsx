@@ -1,23 +1,25 @@
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, CheckCircle2, Clock, Users } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle2, Clock, Users } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import {
   computeExpenseJourneyDetail,
-  computeMemberSubmissionProgress
+  computeMemberSubmissionProgress,
+  getWhosNextQueue
 } from '../lib/finance';
-import { formatBDT } from '../lib/format';
+import { formatBDT, formatRelativeTime } from '../lib/format';
 import { bnExpenseTitle, bnMemberName } from '../lib/i18nBn';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 
 export function GroupProgressPage() {
-  const { state, journeyExpenses, activeMemberId, openExpenseDetail } = useTrip();
+  const { state, journeyExpenses, activeMemberId, openExpenseDetail, sendReminderNotification } = useTrip();
 
   const progress = useMemo(
     () => computeMemberSubmissionProgress(journeyExpenses),
     [journeyExpenses]
   );
+  const whosNextQueue = useMemo(() => getWhosNextQueue(journeyExpenses), [journeyExpenses]);
 
   const matrix = useMemo(
     () => journeyExpenses.map((exp, idx) => ({ exp, detail: computeExpenseJourneyDetail(exp, idx + 1) })),
@@ -90,6 +92,58 @@ export function GroupProgressPage() {
       </div>
 
       {/* Current Member Pending Shortcuts */}
+      {whosNextQueue.length > 0 && (
+        <div className="glass-card rounded-3xl p-5 space-y-3 border border-cyan-400/25">
+          <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+            <Bell className="h-4.5 w-4.5 text-amber-300" />
+            এখন কার পালা? (Who’s Next?)
+          </h3>
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            {whosNextQueue.slice(0, 4).map((q) => (
+              <div
+                key={q.expenseId}
+                className="rounded-2xl bg-white/[0.03] border border-white/10 p-3 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white truncate">
+                    #{q.orderNumber} {bnExpenseTitle(q.expenseId, q.expenseTitle)}
+                  </p>
+                  <p className="text-[11px] text-amber-200 truncate">
+                    {q.waitingMemberIds.length > 0
+                      ? `বাকি: ${q.waitingMemberIds.map((id) => bnMemberName(id)).join(', ')}`
+                      : 'যাচাই প্রয়োজন (মোট টাকা মিলছে না)'}{' '}
+                    · {formatRelativeTime(q.updatedAt)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => openExpenseDetail(q.expenseId)}
+                    className="rounded-lg bg-cyan-500/20 border border-cyan-400/30 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 cursor-pointer"
+                  >
+                    খুলুন
+                  </button>
+                  {q.waitingMemberIds.length > 0 && (
+                    <button
+                      onClick={() =>
+                        sendReminderNotification(
+                          q.waitingMemberIds[0],
+                          q.expenseId,
+                          bnExpenseTitle(q.expenseId, q.expenseTitle)
+                        )
+                      }
+                      className="rounded-lg border border-white/15 p-1.5 text-amber-200 hover:bg-white/10 cursor-pointer"
+                      title="রিমাইন্ডার পাঠান"
+                    >
+                      <Bell className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {myPending.length > 0 && (
         <div className="glass-card rounded-3xl p-5 space-y-3 border border-amber-400/25">
           <h3 className="font-display text-base font-bold text-amber-200 flex items-center gap-2">

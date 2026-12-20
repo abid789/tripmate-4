@@ -2,12 +2,15 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   ActivityItem,
+  AppNotification,
   AuditEntry,
   BudgetTarget,
   ChecklistItem,
   Expense,
+  ExpenseAttachment,
   FinancialSummary,
   GalleryPhoto,
+  GroupPoll,
   ItineraryEvent,
   MapStop,
   Member,
@@ -15,6 +18,7 @@ import {
   PageId,
   QueuedOperation,
   SettlementRecord,
+  SharedLocation,
   SharedNote,
   SyncState,
   TripRoom,
@@ -116,6 +120,16 @@ interface TripContextValue {
   deleteChecklistItem: (itemId: string) => Promise<void>;
   upsertGalleryPhoto: (photo: GalleryPhoto) => Promise<void>;
   deleteGalleryPhoto: (photoId: string) => Promise<void>;
+  toggleGalleryReaction: (photoId: string, emoji: string) => Promise<void>;
+  upsertAttachment: (att: ExpenseAttachment) => Promise<void>;
+  deleteAttachment: (attId: string) => Promise<void>;
+  upsertPoll: (poll: GroupPoll) => Promise<void>;
+  castPollVote: (pollId: string, optionId: string) => Promise<void>;
+  deletePoll: (pollId: string) => Promise<void>;
+  upsertLocation: (loc: SharedLocation) => Promise<void>;
+  stopSharingLocation: (memberId?: MemberId) => Promise<void>;
+  sendReminderNotification: (targetMemberId: MemberId, expenseId: string, expenseTitle: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
   retrySyncQueue: () => Promise<void>;
   resetDemoData: () => Promise<void>;
   importTripStateJson: (rawJson: string) => Promise<void>;
@@ -187,7 +201,14 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         setPendingQueue(queue);
 
         if (saved) {
-          setState(saved);
+          // Non-destructive hydration: preserve all existing saved data & default new optional slices cleanly
+          setState({
+            ...saved,
+            attachments: saved.attachments ?? [],
+            polls: saved.polls ?? [],
+            locations: saved.locations ?? [],
+            notifications: saved.notifications ?? []
+          });
         } else {
           const seed = createInitialTripState();
           setState(seed);
@@ -298,7 +319,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
             auditLog: remoteState.auditLog ?? prev.auditLog,
             notes: remoteState.notes && remoteState.notes.length > 0 ? remoteState.notes : prev.notes,
             checklist: remoteState.checklist && remoteState.checklist.length > 0 ? remoteState.checklist : prev.checklist,
-            gallery: remoteState.gallery && remoteState.gallery.length > 0 ? remoteState.gallery : prev.gallery
+            gallery: remoteState.gallery && remoteState.gallery.length > 0 ? remoteState.gallery : prev.gallery,
+            attachments: remoteState.attachments ?? prev.attachments ?? [],
+            polls: remoteState.polls ?? prev.polls ?? [],
+            locations: remoteState.locations ?? prev.locations ?? [],
+            notifications: remoteState.notifications ?? prev.notifications ?? []
           }));
           setLastSyncedAt(new Date().toISOString());
         }
@@ -342,6 +367,26 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
                   return {
                     ...prev,
                     gallery: mergeList(prev.gallery).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                  };
+                case 'attachment':
+                  return {
+                    ...prev,
+                    attachments: mergeList(prev.attachments ?? [])
+                  };
+                case 'poll':
+                  return {
+                    ...prev,
+                    polls: mergeList(prev.polls ?? []).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                  };
+                case 'location':
+                  return {
+                    ...prev,
+                    locations: mergeList(prev.locations ?? [])
+                  };
+                case 'notification':
+                  return {
+                    ...prev,
+                    notifications: mergeList(prev.notifications ?? []).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
                   };
                 default: return prev;
               }
@@ -921,6 +966,181 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     [commitOperation]
   );
 
+  const toggleGalleryReaction = useCallback(
+    async (photoId: string, emoji: string) => {
+      const target = state.gallery.find((p) => p.id === photoId);
+      if (!target) return;
+      const nextReactions = { ...(target.reactions ?? {}) };
+      if (nextReactions[activeMemberId] === emoji) {
+        delete nextReactions[activeMemberId];
+      } else {
+        nextReactions[activeMemberId] = emoji;
+      }
+      const saved: GalleryPhoto = { ...target, reactions: nextReactions };
+      await commitOperation(
+        { id: createId('op-react'), type: 'upsert_photo', payload: saved },
+        (prev) => ({ ...prev, gallery: prev.gallery.map((p) => (p.id === photoId ? saved : p)) })
+      );
+    },
+    [activeMemberId, commitOperation, state.gallery]
+  );
+
+  const upsertAttachment = useCallback(
+    async (att: ExpenseAttachment) => {
+      const saved: ExpenseAttachment = { ...att, tripId: activeTripId, uploadedBy: att.uploadedBy || activeMemberId };
+      const exists = (state.attachments ?? []).some((a) => a.id === saved.id);
+      const { act } = appendActivityAndAudit(
+        exists ? 'রসিদ তথ্য আপডেট করেছেন' : 'নতুন রসিদ/টিকিট যুক্ত করেছেন',
+        saved.fileName,
+        'expense',
+        saved.expenseId
+      );
+      await commitOperation(
+        { id: createId('op-att'), type: 'upsert_attachment', payload: saved },
+        (prev) => ({
+          ...prev,
+          attachments: exists
+            ? (prev.attachments ?? []).map((a) => (a.id === saved.id ? saved : a))
+            : [saved, ...(prev.attachments ?? [])],
+          activities: [act, ...prev.activities]
+        })
+      );
+      await writeSideLog({ id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: act.timestamp });
+      pushToast({ title: 'রসিদ/ফাইল সংযুক্ত হয়েছে', description: saved.fileName, tone: 'success' });
+    },
+    [activeMemberId, activeTripId, appendActivityAndAudit, commitOperation, pushToast, state.attachments, writeSideLog]
+  );
+
+  const deleteAttachment = useCallback(
+    async (attId: string) => {
+      await commitOperation(
+        { id: createId('op-del-att'), type: 'delete_attachment', payload: { id: attId } },
+        (prev) => ({ ...prev, attachments: (prev.attachments ?? []).filter((a) => a.id !== attId) })
+      );
+      pushToast({ title: 'রসিদ মুছে ফেলা হয়েছে', tone: 'info' });
+    },
+    [commitOperation, pushToast]
+  );
+
+  const upsertPoll = useCallback(
+    async (poll: GroupPoll) => {
+      const now = new Date().toISOString();
+      const saved: GroupPoll = { ...poll, tripId: activeTripId, updatedAt: now };
+      const exists = (state.polls ?? []).some((p) => p.id === saved.id);
+      const { act } = appendActivityAndAudit(
+        exists ? 'পোল আপডেট করেছেন' : 'নতুন ভোট/পোল তৈরি করেছেন',
+        saved.title,
+        'trip',
+        saved.id
+      );
+      await commitOperation(
+        { id: createId('op-poll'), type: 'upsert_poll', payload: saved },
+        (prev) => ({
+          ...prev,
+          polls: exists
+            ? (prev.polls ?? []).map((p) => (p.id === saved.id ? saved : p))
+            : [saved, ...(prev.polls ?? [])],
+          activities: [act, ...prev.activities]
+        })
+      );
+      await writeSideLog({ id: act.id, type: 'add_activity', payload: act, status: 'pending', attempts: 0, createdAt: now });
+      pushToast({ title: exists ? 'পোল আপডেট হয়েছে' : 'পোল তৈরি হয়েছে', description: saved.title, tone: 'success' });
+    },
+    [activeTripId, appendActivityAndAudit, commitOperation, pushToast, state.polls, writeSideLog]
+  );
+
+  const castPollVote = useCallback(
+    async (pollId: string, optionId: string) => {
+      const target = (state.polls ?? []).find((p) => p.id === pollId);
+      if (!target || target.closed) return;
+      // Strict one vote per member (replaces member's own previous choice, never duplicates!)
+      const nextVotes = { ...target.votes, [activeMemberId]: optionId };
+      const saved: GroupPoll = { ...target, votes: nextVotes, updatedAt: new Date().toISOString() };
+      await commitOperation(
+        { id: createId('op-vote'), type: 'upsert_poll', payload: saved },
+        (prev) => ({ ...prev, polls: (prev.polls ?? []).map((p) => (p.id === pollId ? saved : p)) })
+      );
+      pushToast({ title: 'তোমার ভোট জমা হয়েছে!', description: target.title, tone: 'success' });
+    },
+    [activeMemberId, commitOperation, pushToast, state.polls]
+  );
+
+  const deletePoll = useCallback(
+    async (pollId: string) => {
+      await commitOperation(
+        { id: createId('op-del-poll'), type: 'delete_poll', payload: { id: pollId } },
+        (prev) => ({ ...prev, polls: (prev.polls ?? []).filter((p) => p.id !== pollId) })
+      );
+    },
+    [commitOperation]
+  );
+
+  const upsertLocation = useCallback(
+    async (loc: SharedLocation) => {
+      const saved: SharedLocation = { ...loc, id: loc.memberId, tripId: activeTripId, updatedAt: new Date().toISOString() };
+      await commitOperation(
+        { id: createId('op-loc'), type: 'upsert_location', payload: saved },
+        (prev) => {
+          const exists = (prev.locations ?? []).some((l) => l.memberId === saved.memberId);
+          return {
+            ...prev,
+            locations: exists
+              ? (prev.locations ?? []).map((l) => (l.memberId === saved.memberId ? saved : l))
+              : [...(prev.locations ?? []), saved]
+          };
+        }
+      );
+    },
+    [activeTripId, commitOperation]
+  );
+
+  const stopSharingLocation = useCallback(
+    async (memberId: MemberId = activeMemberId) => {
+      // Immediately deletes live location row — NO history retained!
+      await commitOperation(
+        { id: createId('op-del-loc'), type: 'delete_location', payload: { id: memberId } },
+        (prev) => ({ ...prev, locations: (prev.locations ?? []).filter((l) => l.memberId !== memberId) })
+      );
+      pushToast({ title: 'লোকেশন শেয়ারিং বন্ধ হয়েছে', description: 'তোমার লোকেশন মুছে ফেলা হয়েছে।', tone: 'info' });
+    },
+    [activeMemberId, commitOperation, pushToast]
+  );
+
+  const sendReminderNotification = useCallback(
+    async (targetMemberId: MemberId, expenseId: string, expenseTitle: string) => {
+      const now = new Date().toISOString();
+      const targetName = bnMemberName(targetMemberId);
+      const notif: AppNotification = {
+        id: createId('notif'),
+        tripId: activeTripId,
+        title: `${targetName}-এর হিসাব বাকি`,
+        body: `"${expenseTitle}" খরচের জমা এখনো দেওয়া হয়নি।`,
+        targetPage: 'expense-detail',
+        targetExpenseId: expenseId,
+        createdBy: activeMemberId,
+        readBy: [activeMemberId],
+        createdAt: now
+      };
+      await commitOperation(
+        { id: createId('op-notif'), type: 'upsert_notification', payload: notif },
+        (prev) => ({ ...prev, notifications: [notif, ...(prev.notifications ?? [])].slice(0, 30) })
+      );
+      pushToast({ title: `${targetName}-কে রিমাইন্ডার পাঠানো হয়েছে`, description: expenseTitle, tone: 'success' });
+    },
+    [activeMemberId, activeTripId, commitOperation, pushToast]
+  );
+
+  const markAllNotificationsRead = useCallback(async () => {
+    const unread = (state.notifications ?? []).filter((n) => !n.readBy.includes(activeMemberId));
+    if (unread.length === 0) return;
+    setState((prev) => ({
+      ...prev,
+      notifications: (prev.notifications ?? []).map((n) =>
+        n.readBy.includes(activeMemberId) ? n : { ...n, readBy: [...n.readBy, activeMemberId] }
+      )
+    }));
+  }, [activeMemberId, state.notifications]);
+
   const resetDemoData = useCallback(async () => {
     const fresh = createInitialTripState(state.trip.tourYear, state.trip.tourMonth, state.trip.inviteCode);
     setState(fresh);
@@ -1143,6 +1363,16 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     deleteChecklistItem,
     upsertGalleryPhoto,
     deleteGalleryPhoto,
+    toggleGalleryReaction,
+    upsertAttachment,
+    deleteAttachment,
+    upsertPoll,
+    castPollVote,
+    deletePoll,
+    upsertLocation,
+    stopSharingLocation,
+    sendReminderNotification,
+    markAllNotificationsRead,
     retrySyncQueue: flushQueue,
     resetDemoData,
     importTripStateJson,

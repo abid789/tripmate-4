@@ -6,16 +6,21 @@ import {
   Car,
   CheckCircle2,
   Edit3,
+  LocateFixed,
   MapPin,
   Maximize2,
   Navigation,
+  Pause,
   Save,
+  ShieldCheck,
+  Square,
   X
 } from 'lucide-react';
 import { useTrip } from '../store/TripContext';
 import type { MapStop } from '../types/tripmate';
 import { Badge } from '../components/ui/Badge';
-import { formatBDT, resolveAssetUrl } from '../lib/format';
+import { formatBDT, formatRelativeTime, resolveAssetUrl } from '../lib/format';
+import { bnMemberName } from '../lib/i18nBn';
 
 function getStopColor(type: MapStop['type']): string {
   switch (type) {
@@ -57,12 +62,91 @@ function makeCustomMarkerIcon(stop: MapStop, isSelected: boolean): L.DivIcon {
 }
 
 export function MapPage() {
-  const { state, updateMapStop, openEditExpenseModal, setActivePage } = useTrip();
+  const {
+    state,
+    activeMemberId,
+    upsertLocation,
+    stopSharingLocation,
+    updateMapStop,
+    openEditExpenseModal,
+    setActivePage,
+    getMember,
+    pushToast
+  } = useTrip();
   const stops = state.trip.mapStops;
+  const sharedLocations = state.locations ?? [];
+  const myLocation = sharedLocations.find((l) => l.memberId === activeMemberId) ?? null;
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const [locError, setLocError] = useState<string | null>(null);
+  const [isLocTracking, setIsLocTracking] = useState(false);
+
+  const startSharingLocation = () => {
+    setLocError(null);
+    if (!('geolocation' in navigator)) {
+      setLocError('তোমার ডিভাইসে লোকেশন সুবিধা পাওয়া যাচ্ছে না।');
+      return;
+    }
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+    }
+    setIsLocTracking(true);
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        void upsertLocation({
+          id: activeMemberId,
+          tripId: state.trip.id,
+          memberId: activeMemberId,
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracyMeters: Math.round(pos.coords.accuracy),
+          status: 'active',
+          updatedAt: new Date().toISOString()
+        });
+      },
+      (err) => {
+        setIsLocTracking(false);
+        setLocError(
+          err.code === 1
+            ? 'লোকেশন অনুমতি বাতিল করা হয়েছে। ব্রাউজার সেটিংস থেকে অনুমতি দিন।'
+            : 'লোকেশন পাওয়া যায়নি। GPS ও ইন্টারনেট চেক করুন।'
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
+    );
+    pushToast({ title: 'লোকেশন শেয়ারিং চালু হয়েছে', description: 'যেকোনো সময় বন্ধ বা বিরতি দিতে পারবেন।', tone: 'success' });
+  };
+
+  const pauseSharingLocation = async () => {
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setIsLocTracking(false);
+    if (myLocation) {
+      await upsertLocation({ ...myLocation, status: 'paused', updatedAt: new Date().toISOString() });
+    }
+  };
+
+  const handleStopLocation = async () => {
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setIsLocTracking(false);
+    await stopSharingLocation(activeMemberId);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, []);
 
   const [selectedStopId, setSelectedStopId] = useState<string>(stops[0]?.id ?? 'stop-dhaka');
   const [editingPin, setEditingPin] = useState(false);
@@ -180,7 +264,30 @@ export function MapPage() {
 
       marker.addTo(lg);
     });
-  }, [selectedStopId, stops]);
+
+    // Draw opt-in live friend location markers (Feature 12)
+    sharedLocations.forEach((loc) => {
+      const m = getMember(loc.memberId);
+      const isPaused = loc.status === 'paused';
+      const icon = L.divIcon({
+        className: 'custom-friend-pin',
+        html: `<div style="display:flex;align-items:center;gap:4px;background:#070C17;border:2px solid ${isPaused ? '#F59E0B' : '#10B981'};border-radius:999px;padding:2px 8px 2px 3px;box-shadow:0 6px 18px rgba(0,0,0,0.65);white-space:nowrap;">
+          <span style="width:20px;height:20px;border-radius:999px;background:${m.avatarColor};color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;">${m.initials}</span>
+          <span style="color:#fff;font-size:11px;font-weight:700;">${bnMemberName(m.id, m.name)}</span>
+        </div>`,
+        iconSize: [90, 28],
+        iconAnchor: [45, 14]
+      });
+      L.marker([loc.lat, loc.lng], { icon })
+        .bindPopup(
+          `<div style="font-family:Hind Siliguri,sans-serif;">
+            <strong>${bnMemberName(m.id, m.name)}</strong> (${isPaused ? 'বিরতিতে' : 'লাইভ'})<br/>
+            <span style="font-size:11px;color:#94a3b8;">আপডেট: ${formatRelativeTime(loc.updatedAt)}</span>
+          </div>`
+        )
+        .addTo(lg);
+    });
+  }, [getMember, selectedStopId, sharedLocations, stops]);
 
   const fitFullRoute = () => {
     const map = mapRef.current;
@@ -264,6 +371,78 @@ export function MapPage() {
             পুরো রুট
           </button>
         </div>
+      </div>
+
+      {/* Opt-in Friend Location Sharing Card (Feature 12 — Strict Privacy) */}
+      <div className="glass-card rounded-3xl p-4 sm:p-5 border border-emerald-400/20 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <LocateFixed className="h-4.5 w-4.5 text-emerald-400" />
+              বন্ধুদের লাইভ লোকেশন শেয়ারিং (ঐচ্ছিক)
+              {myLocation && (
+                <Badge tone={myLocation.status === 'active' ? 'emerald' : 'amber'}>
+                  {myLocation.status === 'active' ? 'শেয়ারিং চালু' : 'বিরতিতে'}
+                </Badge>
+              )}
+            </h3>
+            <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+              সম্পূর্ণ অপ্ট-ইন · বন্ধ করলে তাৎক্ষণিক মুছে যায় · কোনো হিস্টোরি রাখা হয় না।
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!isLocTracking && myLocation?.status !== 'active' ? (
+              <button
+                onClick={startSharingLocation}
+                className="gradient-accent-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+              >
+                <LocateFixed className="h-3.5 w-3.5" />
+                আমার লোকেশন শেয়ার করুন
+              </button>
+            ) : (
+              <button
+                onClick={pauseSharingLocation}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 cursor-pointer"
+              >
+                <Pause className="h-3.5 w-3.5" />
+                বিরতি দিন
+              </button>
+            )}
+            {(myLocation || isLocTracking) && (
+              <button
+                onClick={handleStopLocation}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 cursor-pointer"
+              >
+                <Square className="h-3 w-3" />
+                বন্ধ করুন
+              </button>
+            )}
+          </div>
+        </div>
+
+        {locError && (
+          <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-400/25 rounded-xl px-3 py-2">
+            {locError}
+          </p>
+        )}
+
+        {sharedLocations.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {sharedLocations.map((loc) => (
+              <button
+                key={loc.memberId}
+                onClick={() => mapRef.current?.flyTo([loc.lat, loc.lng], 14, { duration: 0.6 })}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] border border-white/12 px-3 py-1 text-xs text-white cursor-pointer hover:bg-white/[0.1]"
+              >
+                <span className={`h-2 w-2 rounded-full ${loc.status === 'active' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                <strong>{bnMemberName(loc.memberId)}</strong>
+                <span className="text-[10px] text-slate-400">· {formatRelativeTime(loc.updatedAt)}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Main Map + Inspector */}

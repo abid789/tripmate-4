@@ -7,6 +7,8 @@ import {
   computeGroupTotalPoisha,
   computeLiveRefundPreview,
   computeMemberSubmissionProgress,
+  getSmartChecklistStatus,
+  getWhosNextQueue,
   JOURNEY_EXPENSE_IDS,
   sortExpensesChronologically,
   splitEquallyPoisha,
@@ -357,5 +359,50 @@ describe('TRIPMATE 4 Financial Engine', () => {
     expect(exactFardin.counterparties.map((c) => [c.memberId, c.amountPoisha])).toEqual([
       ['abid', bdtToPoisha(150)]
     ]);
+  });
+
+  it('computes Smart Expense Checklist 6 states and Who is Next queue accurately', () => {
+    const notStarted = computeExpenseJourneyDetail(INITIAL_PLANNED_EXPENSES[0], 1);
+    expect(getSmartChecklistStatus(notStarted)).toBe('not_started');
+
+    const partial = computeExpenseJourneyDetail(
+      makeExpense({
+        id: 'plan-d1-hanif',
+        groupTotalPoisha: bdtToPoisha(4600),
+        contributions: [
+          { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(1500), paymentStatus: 'paid', recordedAt: 't1' }
+        ]
+      }),
+      1
+    );
+    expect(getSmartChecklistStatus(partial)).toBe('partially_submitted');
+
+    const mismatch = computeExpenseJourneyDetail(
+      makeExpense({
+        id: 'plan-d1-hanif',
+        groupTotalPoisha: bdtToPoisha(4600),
+        contributions: [
+          { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' },
+          { id: 'sub-fardin', memberId: 'fardin', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' },
+          { id: 'sub-neha', memberId: 'neha', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' },
+          { id: 'sub-mimma', memberId: 'mimma', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' }
+        ]
+      }),
+      1
+    );
+    expect(getSmartChecklistStatus(mismatch)).toBe('needs_verification');
+
+    const queue = getWhosNextQueue([
+      makeExpense({
+        id: 'plan-d1-hanif',
+        title: 'Dhaka to Merinja Hanif Bus',
+        groupTotalPoisha: bdtToPoisha(4600),
+        contributions: [
+          { id: 'sub-abid', memberId: 'abid', amountPoisha: bdtToPoisha(1500), paymentStatus: 'paid', recordedAt: 't1' },
+          { id: 'sub-fardin', memberId: 'fardin', amountPoisha: bdtToPoisha(1000), paymentStatus: 'paid', recordedAt: 't1' }
+        ]
+      })
+    ]);
+    expect(queue[0].waitingMemberIds).toEqual(['neha', 'mimma']);
   });
 });
