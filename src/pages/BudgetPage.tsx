@@ -195,7 +195,7 @@ export function BudgetPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={categoryChartData} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                <XAxis dataKey="name" tick={{ fill: '#cbd5e1', fontSize: 10 }} />
+                <XAxis dataKey="name" interval={0} tick={{ fill: '#cbd5e1', fontSize: 10 }} />
                 <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px', fontSize: '11px' }}

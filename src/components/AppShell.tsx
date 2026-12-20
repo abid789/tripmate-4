@@ -341,7 +341,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 8 }}
-                      className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-w-sm glass-card rounded-2xl border border-white/15 p-3.5 shadow-2xl z-50 space-y-2.5"
+                      className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-w-sm rounded-2xl bg-[#0B1222]/98 backdrop-blur-2xl border border-white/20 p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.85)] z-50 space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div>
